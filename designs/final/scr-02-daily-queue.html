@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Practix — SCR-02: Daily Operatory Queue</title>
+  <style>
+    :root {
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --text-muted: #64748B;
+      --primary: #0284C7;
+      --primary-hover: #0369A1;
+      --primary-subtle: #E0F2FE;
+      --danger: #DC2626;
+      --danger-subtle: #FEE2E2;
+      --success: #16A34A;
+      --success-subtle: #DCFCE7;
+      --font: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      --mono: "JetBrains Mono", "SF Mono", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      font-family: var(--font);
+      background-color: #E2E8F0;
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .tablet-frame {
+      width: 1280px;
+      height: 800px;
+      background: var(--bg);
+      border-radius: 20px;
+      box-shadow: 0 30px 80px -15px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(15, 23, 42, 0.08);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Header */
+    .header {
+      height: 64px;
+      background: #FFFFFF;
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo-badge {
+      width: 32px;
+      height: 32px;
+      background: var(--primary);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: 900;
+      font-size: 15px;
+    }
+    .op-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-subtle);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .btn-quick-walkin {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 8px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Queue Layout */
+    .queue-body {
+      flex: 1;
+      display: flex;
+      padding: 24px;
+      gap: 24px;
+      overflow: hidden;
+    }
+
+    /* Left: Schedule List (70%) */
+    .schedule-pane {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .pane-header {
+      height: 52px;
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #FAFAFA;
+    }
+    .pane-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .patient-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .queue-card {
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      background: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .queue-card:hover {
+      border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.08);
+    }
+    .queue-card.active-seated {
+      border-color: var(--primary);
+      background: #F0F9FF;
+      box-shadow: 0 4px 16px rgba(2, 132, 199, 0.12);
+    }
+
+    .card-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .time-badge {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-muted);
+      width: 70px;
+    }
+    .queue-card.active-seated .time-badge { color: var(--primary); }
+
+    .patient-info h3 {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 3px;
+    }
+    .patient-info p {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .card-tags {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .status-chip {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 20px;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+    .chip-seated { background: #E0F2FE; color: #0284C7; }
+    .chip-ready { background: #DCFCE7; color: #16A34A; }
+    .chip-upcoming { background: #F1F5F9; color: #64748B; }
+
+    .allergy-tag {
+      background: var(--danger-subtle);
+      color: var(--danger);
+      border: 1px solid rgba(220, 38, 38, 0.3);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    /* Right: Operatory Status Snapshot (30%) */
+    .op-snapshot {
+      width: 340px;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .snapshot-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .metric-val { font-weight: 700; color: var(--text); }
+  </style>
+</head>
+<body>
+
+  <div class="tablet-frame">
+    <header class="header">
+      <div class="brand-cluster">
+        <div class="logo-badge">Px</div>
+        <span style="font-size:16px; font-weight:800;">Practix</span>
+        <span class="op-tag">OPERATORY 1</span>
+        <span style="font-size:14px; font-weight:600; color:var(--text-muted); margin-left:12px;">Tuesday, 22 Nov · Morning Session</span>
+      </div>
+
+      <div class="header-actions">
+        <button class="btn-quick-walkin" onclick="alert('Creating rapid walk-in record')">+ Walk-in Patient</button>
+        <div style="font-size:13px; font-weight:700; background:#F1F5F9; padding:6px 12px; border-radius:8px;">
+          Dr. Rivera (DDS)
+        </div>
+      </div>
+    </header>
+
+    <div class="queue-body">
+      <!-- Schedule -->
+      <section class="schedule-pane">
+        <div class="pane-header">
+          <span class="pane-title">Operatory 1 Patient Queue (4 Appointments)</span>
+          <span style="font-family:var(--mono); font-size:12px; color:var(--text-muted);">TAP TO SEAT PATIENT</span>
+        </div>
+
+        <div class="patient-list">
+          <!-- Eleanor Vance (Seated) -->
+          <div class="queue-card active-seated" onclick="window.location.href='scr-01-chairside-cockpit.html'">
+            <div class="card-left">
+              <span class="time-badge">09:00 AM</span>
+              <div class="patient-info">
+                <h3>Eleanor Vance (34 F)</h3>
+                <p>Comprehensive Oral Exam &amp; Hygiene · Chairside Active</p>
+              </div>
+            </div>
+            <div class="card-tags">
+              <span class="allergy-tag">PENICILLIN ALLERGY</span>
+              <span class="status-chip chip-seated">Currently Seated ➔</span>
+            </div>
+          </div>
+
+          <!-- Marcus Chen -->
+          <div class="queue-card" onclick="alert('Seating Marcus Chen...')">
+            <div class="card-left">
+              <span class="time-badge">10:00 AM</span>
+              <div class="patient-info">
+                <h3>Marcus Chen (42 M)</h3>
+                <p>Tooth 36 Crown Seat &amp; Occlusal Verification</p>
+              </div>
+            </div>
+            <div class="card-tags">
+              <span class="status-chip chip-ready">Checked In (Waiting)</span>
+            </div>
+          </div>
+
+          <!-- Sarah Jenkins -->
+          <div class="queue-card" onclick="alert('Sarah Jenkins is scheduled for 11:15 AM')">
+            <div class="card-left">
+              <span class="time-badge">11:15 AM</span>
+              <div class="patient-info">
+                <h3>Sarah Jenkins (29 F)</h3>
+                <p>Limited Exam — Tooth 47 Post-Op Sensitivity</p>
+              </div>
+            </div>
+            <div class="card-tags">
+              <span class="status-chip chip-upcoming">Upcoming</span>
+            </div>
+          </div>
+
+          <!-- David Miller -->
+          <div class="queue-card" onclick="alert('David Miller is scheduled for 02:00 PM')">
+            <div class="card-left">
+              <span class="time-badge">02:00 PM</span>
+              <div class="patient-info">
+                <h3>David Miller (58 M)</h3>
+                <p>Periodontal Maintenance &amp; Scaling / Root Planing</p>
+              </div>
+            </div>
+            <div class="card-tags">
+              <span class="status-chip chip-upcoming">Upcoming</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Operatory Overview Snapshot -->
+      <aside class="op-snapshot">
+        <span class="snapshot-title">Operatory 1 Telemetry</span>
+        <div class="metric-row">
+          <span>Lead Provider</span>
+          <span class="metric-val">Dr. Alex Rivera (DDS)</span>
+        </div>
+        <div class="metric-row">
+          <span>Operatory Assistant</span>
+          <span class="metric-val">Sam Taylor (RDA)</span>
+        </div>
+        <div class="metric-row">
+          <span>Local Whisper Engine</span>
+          <span class="metric-val" style="color:var(--success);">✓ Synced (Offline)</span>
+        </div>
+        <div class="metric-row">
+          <span>SQLCipher Database</span>
+          <span class="metric-val" style="color:var(--primary);">Encrypted (AES-256)</span>
+        </div>
+        <div class="metric-row">
+          <span>Operatory Turnaround Clock</span>
+          <span class="metric-val">12m ahead of schedule</span>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+</body>
+</html>

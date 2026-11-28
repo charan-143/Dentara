@@ -109,27 +109,33 @@ fun WelcomeBrandScreen(
                 )
             }
 
-            Text(
-                text = "3D Mandibular Molar • Drag to rotate 360°",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    color = ThornburyMuted,
-                    fontSize = 11.sp,
-                    letterSpacing = 0.5.sp
+            Surface(
+                shape = RoundedCornerShape(9999.dp),
+                color = ThornburySurfaceSoft
+            ) {
+                Text(
+                    text = "3D Mandibular Molar • Drag to rotate 360°",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        color = ThornburyMuted,
+                        fontSize = 11.sp,
+                        letterSpacing = 0.5.sp
+                    ),
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
                 )
-            )
+            }
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
-            // Bottom Action Area - Clean and uncarded
+            // Bottom Action Area - Expressive M3 Pill CTA
             Button(
                 onClick = onGetStarted,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(9999.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = ThornburyPrimary,
-                    contentColor = Color.White
+                    contentColor = ThornburyOnPrimary
                 ),
                 elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)
             ) {

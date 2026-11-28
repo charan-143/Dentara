@@ -11,40 +11,40 @@ import androidx.compose.ui.graphics.Color
 // =============================================================================
 
 // --- Base Light Values ---
-val LightThornburyPrimary = Color(0xFF0D7377)
-val LightThornburyPrimaryActive = Color(0xFF0A5A5D)
-val LightThornburyPrimaryDisabled = Color(0xFFDCE9E8)
-val LightThornburyPrimaryText = Color(0xFF0A4F4F)
+val LightThornburyPrimary = Color(0xFF006B63)
+val LightThornburyPrimaryActive = Color(0xFF00534D)
+val LightThornburyPrimaryDisabled = Color(0xFFD3E8E4)
+val LightThornburyPrimaryText = Color(0xFF004C46)
 val LightThornburyOnPrimary = Color(0xFFFFFFFF)
-val LightThornburyInk = Color(0xFF12181B)
-val LightThornburyBody = Color(0xFF3C464A)
-val LightThornburyBodyStrong = Color(0xFF232B2E)
-val LightThornburyMuted = Color(0xFF5C666A)
-val LightThornburyMutedSoft = Color(0xFF78878A)
-val LightThornburyHairline = Color(0xFFDCE7E6)
-val LightThornburyHairlineSoft = Color(0xFFE6EFEE)
-val LightThornburyCanvas = Color(0xFFF6FAFA)
-val LightThornburySurfaceSoft = Color(0xFFEEF4F3)
-val LightThornburySurfaceCard = Color(0xFFE4EEED)
-val LightThornburySurfaceCreamStrong = Color(0xFFD7E6E4)
-val LightThornburyPrimaryWash = Color(0xFFE6F3F2)
+val LightThornburyInk = Color(0xFF182522)
+val LightThornburyBody = Color(0xFF495652)
+val LightThornburyBodyStrong = Color(0xFF273631)
+val LightThornburyMuted = Color(0xFF64716C)
+val LightThornburyMutedSoft = Color(0xFF82908A)
+val LightThornburyHairline = Color(0xFFDDE6E1)
+val LightThornburyHairlineSoft = Color(0xFFE8EEE9)
+val LightThornburyCanvas = Color(0xFFF7F8F5)
+val LightThornburySurfaceSoft = Color(0xFFF0F3EF)
+val LightThornburySurfaceCard = Color(0xFFFFFFFF)
+val LightThornburySurfaceCreamStrong = Color(0xFFE6ECE7)
+val LightThornburyPrimaryWash = Color(0xFFE4F1ED)
 val LightThornburySuccess = Color(0xFF227A4E)
 val LightThornburySuccessWash = Color(0xFFE1F3E8)
 val LightThornburyWarning = Color(0xFF8A6500)
 val LightThornburyWarningWash = Color(0xFFFBF0D6)
 val LightThornburyError = Color(0xFFB3261E)
 val LightThornburyErrorWash = Color(0xFFFBE9E7)
-val LightThornburyAccentTeal = Color(0xFF4FB8AC)
-val LightThornburyAccentAmber = Color(0xFFC97A3D)
-val LightThornburyInfoWash = Color(0xFFE3F3F1)
-val LightThornburyTertiaryText = Color(0xFF0F5A52)
+val LightThornburyAccentTeal = Color(0xFF53A99C)
+val LightThornburyAccentAmber = Color(0xFFB86C3D)
+val LightThornburyInfoWash = Color(0xFFE5F1EC)
+val LightThornburyTertiaryText = Color(0xFF145D50)
 
 // --- Base Dark Values ---
-val DarkThornburyPrimary = Color(0xFF6FDBD1)
-val DarkThornburyPrimaryActive = Color(0xFF8FE6DC)
-val DarkThornburyPrimaryDisabled = Color(0xFF1B3836)
-val DarkThornburyPrimaryText = Color(0xFF7FE0D6)
-val DarkThornburyOnPrimary = Color(0xFF00332E)
+val DarkThornburyPrimary = Color(0xFF78D8C8)
+val DarkThornburyPrimaryActive = Color(0xFF96E8D9)
+val DarkThornburyPrimaryDisabled = Color(0xFF213B35)
+val DarkThornburyPrimaryText = Color(0xFF8AE2D2)
+val DarkThornburyOnPrimary = Color(0xFF003730)
 val DarkThornburyInk = Color(0xFFF2F8F7)
 val DarkThornburyBody = Color(0xFFB5C8C5)
 val DarkThornburyBodyStrong = Color(0xFFE2ECEB)
@@ -52,11 +52,11 @@ val DarkThornburyMuted = Color(0xFF8A9E9B)
 val DarkThornburyMutedSoft = Color(0xFF5D716E)
 val DarkThornburyHairline = Color(0xFF2A4341)
 val DarkThornburyHairlineSoft = Color(0xFF223836)
-val DarkThornburyCanvas = Color(0xFF0E1B1B)
-val DarkThornburySurfaceSoft = Color(0xFF132523)
-val DarkThornburySurfaceCard = Color(0xFF17302E)
-val DarkThornburySurfaceCreamStrong = Color(0xFF1E3A37)
-val DarkThornburyPrimaryWash = Color(0xFF123330)
+val DarkThornburyCanvas = Color(0xFF111A17)
+val DarkThornburySurfaceSoft = Color(0xFF19241F)
+val DarkThornburySurfaceCard = Color(0xFF202D27)
+val DarkThornburySurfaceCreamStrong = Color(0xFF2A3A32)
+val DarkThornburyPrimaryWash = Color(0xFF19342E)
 val DarkThornburySuccess = Color(0xFF7FD9A6)
 val DarkThornburySuccessWash = Color(0xFF163024)
 val DarkThornburyWarning = Color(0xFFE3C15A)
@@ -312,3 +312,40 @@ val ThornburyPurpleWash = Color(0xFFF3E8FB)
 val ThornburyPurpleText = Color(0xFF7B1FA2)
 val ThornburyNeutralWash = Color(0xFFEEF2F2)
 val ThornburySlateText = Color(0xFF5C6A6D)
+val ToothWatch = Color(0xFFE65100)
+val ToothExfoliated = Color(0xFF78909C)
+
+/**
+ * Returns the primary accent color for a given tooth condition.
+ */
+fun toothConditionColor(condition: com.example.thornburydental.data.ToothCondition): Color {
+    return when (condition) {
+        com.example.thornburydental.data.ToothCondition.SOUND -> LightThornburySuccess
+        com.example.thornburydental.data.ToothCondition.DECAY -> ToothDecay
+        com.example.thornburydental.data.ToothCondition.FILLED -> ToothFilled
+        com.example.thornburydental.data.ToothCondition.CROWN -> ToothCrown
+        com.example.thornburydental.data.ToothCondition.MISSING -> ToothMissing
+        com.example.thornburydental.data.ToothCondition.IMPLANT -> ToothImplant
+        com.example.thornburydental.data.ToothCondition.ROOT_CANAL -> ToothRootCanal
+        com.example.thornburydental.data.ToothCondition.EXFOLIATED -> ToothExfoliated
+        com.example.thornburydental.data.ToothCondition.UNERUPTED -> LightThornburyMutedSoft
+    }
+}
+
+/**
+ * Returns the soft background tint (wash) for a given tooth condition badge.
+ */
+fun toothConditionWash(condition: com.example.thornburydental.data.ToothCondition): Color {
+    return when (condition) {
+        com.example.thornburydental.data.ToothCondition.SOUND -> LightThornburySuccessWash
+        com.example.thornburydental.data.ToothCondition.DECAY -> LightThornburyErrorWash
+        com.example.thornburydental.data.ToothCondition.FILLED -> Color(0xFFE3F2FD)
+        com.example.thornburydental.data.ToothCondition.CROWN -> LightThornburyWarningWash
+        com.example.thornburydental.data.ToothCondition.MISSING -> ThornburyNeutralWash
+        com.example.thornburydental.data.ToothCondition.IMPLANT -> ThornburyPurpleWash
+        com.example.thornburydental.data.ToothCondition.ROOT_CANAL -> ThornburyRoseWash
+        com.example.thornburydental.data.ToothCondition.EXFOLIATED -> Color(0xFFECEFF1)
+        com.example.thornburydental.data.ToothCondition.UNERUPTED -> LightThornburySurfaceSoft
+    }
+}
+

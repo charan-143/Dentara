@@ -90,7 +90,7 @@ class Gemma4AudioEngineTest {
             transcriptHint = transcript
         )
 
-        assertTrue(findings.isAiExtracted)
+        assertFalse("Deterministic fallback without Context should not claim AI extraction", findings.isAiExtracted)
         assertEquals(1, findings.toothConditions.size)
         assertEquals(14, findings.toothConditions[0].toothNumber)
         assertEquals(ToothCondition.DECAY, findings.toothConditions[0].condition)

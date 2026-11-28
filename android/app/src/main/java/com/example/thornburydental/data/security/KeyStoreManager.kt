@@ -30,7 +30,7 @@ object KeyStoreManager {
     private const val GCM_TAG_LENGTH = 128
 
     @Volatile
-    private var cachedPassphrase: String? = null
+    private var cachedPassphrase: CharArray? = null
 
     /**
      * Retrieve or generate the 256-bit database encryption passphrase.
@@ -38,7 +38,16 @@ object KeyStoreManager {
      */
     @Synchronized
     fun getPassphrase(context: Context): String {
-        cachedPassphrase?.let { return it }
+        return String(getPassphraseCharArray(context))
+    }
+
+    /**
+     * Retrieve the passphrase as a CharArray for SQLCipher APIs.
+     * Callers should zeroize the returned array after use.
+     */
+    @Synchronized
+    fun getPassphraseCharArray(context: Context): CharArray {
+        cachedPassphrase?.let { return it.copyOf() }
 
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val encryptedBase64 = prefs.getString(KEY_ENCRYPTED_PASSPHRASE, null)
@@ -63,9 +72,12 @@ object KeyStoreManager {
                 cipher.init(Cipher.DECRYPT_MODE, secretKey, spec)
 
                 val decryptedBytes = cipher.doFinal(encryptedBytes)
-                val passphrase = String(decryptedBytes, Charsets.UTF_8)
-                cachedPassphrase = passphrase
-                return passphrase
+                val passphraseChars = Charsets.UTF_8.decode(java.nio.ByteBuffer.wrap(decryptedBytes)).let { buf ->
+                    CharArray(buf.remaining()).also { buf.get(it) }
+                }
+                decryptedBytes.fill(0)
+                cachedPassphrase = passphraseChars
+                return passphraseChars.copyOf()
             } catch (e: Exception) {
                 Log.e(TAG, "Could not decrypt existing database passphrase; refusing to replace it", e)
                 throw GeneralSecurityException("Unable to unlock the existing encrypted database. Restore the original device/key or use a recovery export.", e)
@@ -73,14 +85,18 @@ object KeyStoreManager {
         }
 
         // Generate a new secure 256-bit (32-byte) random passphrase
-        val passphrase = generateSecurePassphrase()
+        val passphraseChars = generateSecurePassphraseChars()
         try {
             val secretKey = getOrCreateMasterKey()
             val cipher = Cipher.getInstance(AES_GCM_TRANSFORMATION)
             cipher.init(Cipher.ENCRYPT_MODE, secretKey)
 
             val iv = cipher.iv
-            val encryptedBytes = cipher.doFinal(passphrase.toByteArray(Charsets.UTF_8))
+            val passphraseBytes = Charsets.UTF_8.encode(java.nio.CharBuffer.wrap(passphraseChars)).let { buf ->
+                ByteArray(buf.remaining()).also { buf.get(it) }
+            }
+            val encryptedBytes = cipher.doFinal(passphraseBytes)
+            passphraseBytes.fill(0)
 
             val saved = prefs.edit()
                 .putString(KEY_ENCRYPTED_PASSPHRASE, Base64.encodeToString(encryptedBytes, Base64.DEFAULT))
@@ -88,33 +104,30 @@ object KeyStoreManager {
                 .commit()
             if (!saved) throw GeneralSecurityException("Unable to persist database encryption key")
 
-            cachedPassphrase = passphrase
+            cachedPassphrase = passphraseChars
+            return passphraseChars.copyOf()
         } catch (e: Exception) {
+            passphraseChars.fill('\u0000')
             Log.e(TAG, "Failed to store encrypted passphrase in KeyStore", e)
             throw GeneralSecurityException("Unable to securely initialize database encryption", e)
         }
-
-        return passphrase
     }
 
     /**
-     * Retrieve the passphrase as a CharArray for SQLCipher APIs.
+     * Zeroize and clear cached passphrase in memory.
      */
-    fun getPassphraseCharArray(context: Context): CharArray {
-        return getPassphrase(context).toCharArray()
-    }
-
-    /**
-     * Clear cached passphrase in memory.
-     */
+    @Synchronized
     fun clearCache() {
+        cachedPassphrase?.fill('\u0000')
         cachedPassphrase = null
     }
 
-    private fun generateSecurePassphrase(): String {
+    private fun generateSecurePassphraseChars(): CharArray {
         val randomBytes = ByteArray(32) // 256 bits
         SecureRandom().nextBytes(randomBytes)
-        return Base64.encodeToString(randomBytes, Base64.NO_WRAP)
+        val encoded = Base64.encodeToString(randomBytes, Base64.NO_WRAP)
+        randomBytes.fill(0)
+        return encoded.toCharArray()
     }
 
     private fun getOrCreateMasterKey(): SecretKey {

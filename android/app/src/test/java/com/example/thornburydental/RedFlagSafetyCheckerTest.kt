@@ -52,7 +52,8 @@ class RedFlagSafetyCheckerTest {
         val result = RedFlagSafetyChecker.evaluate(query)
         assertTrue(result.hasRedFlag)
         assertTrue(result.redFlagReason!!.contains("Anaphylactic"))
-        assertTrue(result.recommendedActions.any { it.contains("Epinephrine") })
+        assertTrue(result.recommendedActions.any { it.contains("emergency medical services", ignoreCase = true) })
+        assertTrue(result.recommendedActions.any { it.contains("anaphylaxis protocol", ignoreCase = true) })
     }
 
     @Test
@@ -106,7 +107,7 @@ class RedFlagSafetyCheckerTest {
 
         val result = RedFlagSafetyChecker.evaluate(query)
         assertTrue(result.hasRedFlag)
-        assertTrue(result.redFlagReason!!.contains("Hemorrhage") || result.redFlagReason!!.contains("Shock"))
+        assertTrue(result.redFlagReason?.contains("Hemorrhage") == true || result.redFlagReason?.contains("Shock") == true)
     }
 
     @Test
@@ -123,7 +124,27 @@ class RedFlagSafetyCheckerTest {
 
         val result = RedFlagSafetyChecker.evaluate(query)
         assertTrue(result.hasRedFlag)
-        assertTrue(result.redFlagReason!!.contains("PENICILLIN ALLERGY"))
-        assertTrue(result.recommendedActions.any { it.contains("Clindamycin") || it.contains("Azithromycin") })
+        assertTrue(result.redFlagReason!!.contains("allergy", ignoreCase = true))
+        assertTrue(result.recommendedActions.any { it.contains("allergy agent", ignoreCase = true) })
+        assertTrue(result.requiresClinicianConfirmation)
+        assertTrue(result.alerts.any { it.category == "MEDICATION_ALLERGY" })
+        assertFalse(result.recommendedActions.any { it.contains("Clindamycin") || it.contains("Azithromycin") })
+    }
+
+    @Test
+    fun testPregnancyAndRenalScreening_flagsMedicationPrecautions() {
+        val query = SymptomInputQuery(
+            selectedSymptoms = listOf(SymptomItem("s1", "Acute Pulpitis", "Dental")),
+            freeTextDescription = "Severe molar pain requiring analgesic plan.",
+            vitalsContext = PatientVitalsContext(
+                pregnancyStatus = "Pregnant - 3rd Trimester",
+                renalFunctionSummary = "CKD Stage 3b (eGFR < 45)"
+            )
+        )
+
+        val result = RedFlagSafetyChecker.evaluate(query)
+        assertTrue(result.hasRedFlag)
+        assertTrue(result.redFlagReason?.contains("Pregnancy Safety Precaution") == true)
+        assertTrue(result.redFlagReason?.contains("Renal Impairment Precaution") == true)
     }
 }

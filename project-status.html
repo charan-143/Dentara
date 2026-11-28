@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Practix Android App — Project Status</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --subtle: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --soft: #64748b;
+      --accent: #0284c7;
+      --accent-bg: #e0f2fe;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --warn-border: #fde68a;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 32px 20px 64px;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    header {
+      margin-bottom: 24px;
+    }
+    h1 {
+      font-size: 1.5rem;
+      margin: 0 0 4px;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin: 0;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+    }
+    .next-card {
+      border-left: 4px solid var(--accent);
+      background: #f0f9ff;
+    }
+    .warn-card {
+      border-left: 4px solid var(--warn);
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+    }
+    .card h2 {
+      font-size: 1rem;
+      margin: 0 0 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .next-card h2 { color: var(--accent); }
+    .warn-card h2 { color: var(--warn); }
+    .card p, .card ul {
+      margin: 0;
+      font-size: 0.95rem;
+    }
+    .card ul {
+      padding-left: 18px;
+    }
+    .card li + li {
+      margin-top: 6px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      font-size: 0.92rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--subtle);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    tr:last-child td { border-bottom: none; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-done { background: var(--ok-bg); color: var(--ok); }
+    .badge-prog { background: var(--warn-bg); color: var(--warn); }
+    .badge-todo { background: var(--subtle); color: var(--soft); }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.85em;
+      background: var(--subtle);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+    footer {
+      margin-top: 16px;
+      font-size: 0.82rem;
+      color: var(--soft);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Practix (Android App)</h1>
+      <p class="subtitle">Step 7 of 12 complete (UI rolled out) &middot; Native Android codebase in progress &middot; Checked 28 Nov 2026</p>
+    </header>
+
+    <section class="card next-card">
+      <h2>Recommended Next</h2>
+      <p>Run <code>/native-app</code> to align the existing <code>android/</code> codebase with the 22 Nov design system and 5-screen Operatory Cockpit specs, verify builds/tests, and create <code>native-progress.md</code>.</p>
+    </section>
+
+    <section class="card warn-card">
+      <h2>Watch Out</h2>
+      <ul>
+        <li><strong>Out of order / out of date:</strong> <code>android/STATUS.md</code> (21 Nov) predates <code>requirements.md</code>, <code>ux-brief.md</code>, <code>design-brief.md</code>, <code>design-system.md</code>, and <code>designs/final/</code> (22 Nov).</li>
+        <li><strong>Unverified Android build &amp; tests:</strong> <code>android/STATUS.md</code> reports no current build/test run and notes open readiness limits (no on-device Gemma inference runtime initialized, no encrypted key recovery/export flow, unverified real-device/clinical validation).</li>
+        <li><strong>Missing path lock:</strong> <code>CLAUDE.md</code> has not been created yet to lock the project path.</li>
+      </ul>
+    </section>
+
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Step</th>
+          <th>Status</th>
+          <th>Date</th>
+          <th>Files &amp; Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td>Brainstorm</td>
+          <td><span class="badge badge-todo">⬜ Not started</span></td>
+          <td>—</td>
+          <td><code>idea-brief.md</code> missing (project began at Requirements)</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td>Requirements</td>
+          <td><span class="badge badge-done">✅ Done</span></td>
+          <td>22 Nov</td>
+          <td><a href="requirements.md">requirements.md</a> &middot; 0 open questions</td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td>UX discovery</td>
+          <td><span class="badge badge-done">✅ Done</span></td>
+          <td>22 Nov</td>
+          <td><a href="ux-brief.md">ux-brief.md</a>, <a href="design-brief.md">design-brief.md</a> &middot; Concept "The Operatory Cockpit", 5 screens</td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td>Journey map</td>
+          <td><span class="badge badge-todo">⬜ Not started</span></td>
+          <td>—</td>
+          <td><code>journey-map.html</code> missing (Mermaid map embedded in <code>ux-brief.md</code>)</td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td>UI: find the look</td>
+          <td><span class="badge badge-done">✅ Done</span></td>
+          <td>22 Nov</td>
+          <td><a href="ui-progress.md">ui-progress.md</a> &middot; Direction A: Surgical Precision (hybrid winner)</td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td>Design system</td>
+          <td><span class="badge badge-done">✅ Done</span></td>
+          <td>22 Nov</td>
+          <td><a href="design-system.md">design-system.md</a>, <a href="design-tokens.json">design-tokens.json</a> (no <code>design-tokens.css</code>)</td>
+        </tr>
+        <tr>
+          <td>7</td>
+          <td>UI: roll out the screens</td>
+          <td><span class="badge badge-done">✅ Done</span></td>
+          <td>22 Nov</td>
+          <td><a href="designs/final/index.html">designs/final/index.html</a> &middot; 5 interactive HTML screens approved</td>
+        </tr>
+        <tr>
+          <td>8</td>
+          <td>Build</td>
+          <td><span class="badge badge-todo">⬜ Not started</span></td>
+          <td>—</td>
+          <td><code>build-progress.md</code> missing</td>
+        </tr>
+        <tr>
+          <td>9</td>
+          <td>UX review</td>
+          <td><span class="badge badge-todo">⬜ Not started</span></td>
+          <td>—</td>
+          <td><code>ux-review.md</code> missing</td>
+        </tr>
+        <tr>
+          <td>10</td>
+          <td>Launch</td>
+          <td><span class="badge badge-todo">⬜ Not started</span></td>
+          <td>—</td>
+          <td><code>launch-plan.md</code> missing</td>
+        </tr>
+        <tr>
+          <td>11</td>
+          <td>Native app</td>
+          <td><span class="badge badge-prog">🟡 In progress</span></td>
+          <td>21 Nov</td>
+          <td><a href="android/STATUS.md">android/STATUS.md</a>, <a href="android/FEATURES.md">android/FEATURES.md</a> &middot; <code>native-progress.md</code> missing; build/tests unverified</td>
+        </tr>
+        <tr>
+          <td>12</td>
+          <td>Handoff package</td>
+          <td><span class="badge badge-todo">⬜ Not started</span></td>
+          <td>—</td>
+          <td><code>handoff/</code> missing</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <footer>
+      Generated by <code>/project-manager</code> &middot; Source of truth: workspace files in <code>d:\code\project1\Dentara</code>
+    </footer>
+  </div>
+</body>
+</html>

@@ -55,29 +55,76 @@ fun MainNavigation() {
     }
     var currentTab by remember { mutableStateOf(AppDestination.TODAY) }
     var activePatientId by remember { mutableStateOf<String?>(null) }
+    var clinicalAiPatient by remember { mutableStateOf<Patient?>(null) }
     var prescriptionTargetPatient by remember { mutableStateOf<Patient?>(null) }
     var showRegisterPatientScreen by remember { mutableStateOf(false) }
     var reportPatientTarget by remember { mutableStateOf<Patient?>(null) }
 
-    when (rootDestination) {
-        RootDestination.WELCOME -> {
-            WelcomeBrandScreen(
-                onGetStarted = {
-                    rootDestination = RootDestination.ONBOARDING_WIZARD
+    AnimatedContent(
+        targetState = rootDestination,
+        transitionSpec = {
+            when {
+                initialState == RootDestination.WELCOME && targetState == RootDestination.ONBOARDING_WIZARD -> {
+                    (slideInHorizontally(
+                        initialOffsetX = { fullWidth -> fullWidth },
+                        animationSpec = tween(300, easing = FastOutSlowInEasing)
+                    ) + fadeIn(animationSpec = tween(250))).togetherWith(
+                        slideOutHorizontally(
+                            targetOffsetX = { fullWidth -> -fullWidth / 4 },
+                            animationSpec = tween(300, easing = FastOutSlowInEasing)
+                        ) + fadeOut(animationSpec = tween(250))
+                    ).apply {
+                        targetContentZIndex = 1f
+                    }
                 }
-            )
-        }
-        RootDestination.ONBOARDING_WIZARD -> {
-            OnboardingWizardScreen(
-                onOnboardingFinished = {
-                    rootDestination = RootDestination.CLINIC
-                },
-                onCancelToWelcome = {
-                    rootDestination = RootDestination.WELCOME
+                initialState == RootDestination.ONBOARDING_WIZARD && targetState == RootDestination.WELCOME -> {
+                    (slideInHorizontally(
+                        initialOffsetX = { fullWidth -> -fullWidth / 4 },
+                        animationSpec = tween(300, easing = FastOutSlowInEasing)
+                    ) + fadeIn(animationSpec = tween(250))).togetherWith(
+                        slideOutHorizontally(
+                            targetOffsetX = { fullWidth -> fullWidth },
+                            animationSpec = tween(300, easing = FastOutSlowInEasing)
+                        ) + fadeOut(animationSpec = tween(250))
+                    ).apply {
+                        targetContentZIndex = -1f
+                    }
                 }
-            )
-        }
-        RootDestination.CLINIC -> {
+                targetState == RootDestination.CLINIC -> {
+                    (fadeIn(animationSpec = tween(350, easing = FastOutSlowInEasing)) + scaleIn(
+                        initialScale = 0.95f,
+                        animationSpec = tween(350, easing = FastOutSlowInEasing)
+                    )).togetherWith(
+                        fadeOut(animationSpec = tween(250, easing = FastOutSlowInEasing))
+                    )
+                }
+                initialState == RootDestination.CLINIC && targetState == RootDestination.WELCOME -> {
+                    fadeIn(animationSpec = tween(300)) togetherWith fadeOut(animationSpec = tween(250))
+                }
+                else -> fadeIn(animationSpec = tween(250)) togetherWith fadeOut(animationSpec = tween(200))
+            }
+        },
+        label = "RootDestinationTransition"
+    ) { destination ->
+        when (destination) {
+            RootDestination.WELCOME -> {
+                WelcomeBrandScreen(
+                    onGetStarted = {
+                        rootDestination = RootDestination.ONBOARDING_WIZARD
+                    }
+                )
+            }
+            RootDestination.ONBOARDING_WIZARD -> {
+                OnboardingWizardScreen(
+                    onOnboardingFinished = {
+                        rootDestination = RootDestination.CLINIC
+                    },
+                    onCancelToWelcome = {
+                        rootDestination = RootDestination.WELCOME
+                    }
+                )
+            }
+            RootDestination.CLINIC -> {
             val context = androidx.compose.ui.platform.LocalContext.current
 
             // Centralized tab click handler: handles pop-to-root and seamless branch transitions
@@ -87,6 +134,7 @@ fun MainNavigation() {
                     if (reportPatientTarget != null) {
                         reportPatientTarget = null
                     }
+                    clinicalAiPatient = null
                     if (showRegisterPatientScreen) {
                         showRegisterPatientScreen = false
                     }
@@ -96,6 +144,7 @@ fun MainNavigation() {
                 } else {
                     // Switching tabs -> Dismiss child screens and switch branch
                     reportPatientTarget = null
+                    clinicalAiPatient = null
                     showRegisterPatientScreen = false
                     activePatientId = null
                     currentTab = destination
@@ -108,23 +157,28 @@ fun MainNavigation() {
                 reportPatientTarget = null
             }
 
-            // 2. Register patient form
-            BackHandler(enabled = reportPatientTarget == null && showRegisterPatientScreen) {
+            // 2. Clinical AI child screen (depth 2)
+            BackHandler(enabled = reportPatientTarget == null && clinicalAiPatient != null) {
+                clinicalAiPatient = null
+            }
+
+            // 3. Register patient form (depth 1)
+            BackHandler(enabled = reportPatientTarget == null && clinicalAiPatient == null && showRegisterPatientScreen) {
                 showRegisterPatientScreen = false
             }
 
-            // 3. Patient detail chart
-            BackHandler(enabled = reportPatientTarget == null && !showRegisterPatientScreen && activePatientId != null) {
+            // 4. Patient detail chart (depth 1)
+            BackHandler(enabled = reportPatientTarget == null && clinicalAiPatient == null && !showRegisterPatientScreen && activePatientId != null) {
                 activePatientId = null
             }
 
-            // 4. Tab stack: Back from non-TODAY root tabs navigates to TODAY
-            BackHandler(enabled = reportPatientTarget == null && !showRegisterPatientScreen && activePatientId == null && currentTab != AppDestination.TODAY) {
+            // 5. Tab stack: Back from non-TODAY root tabs navigates to TODAY (depth 0)
+            BackHandler(enabled = reportPatientTarget == null && clinicalAiPatient == null && !showRegisterPatientScreen && activePatientId == null && currentTab != AppDestination.TODAY) {
                 currentTab = AppDestination.TODAY
             }
 
-            // 5. Initial onboarding exit to welcome
-            BackHandler(enabled = !initialOnboardingDone && reportPatientTarget == null && !showRegisterPatientScreen && activePatientId == null && currentTab == AppDestination.TODAY) {
+            // 6. Initial onboarding exit to welcome
+            BackHandler(enabled = !initialOnboardingDone && reportPatientTarget == null && clinicalAiPatient == null && !showRegisterPatientScreen && activePatientId == null && currentTab == AppDestination.TODAY) {
                 rootDestination = RootDestination.WELCOME
             }
 
@@ -133,8 +187,12 @@ fun MainNavigation() {
 
             CompositionLocalProvider(LocalWindowWidthSizeClass provides windowSizeClass) {
                 @Composable
-                fun ScreenContentHost(modifier: Modifier = Modifier) {
+                fun ScreenContentHost(
+                    modifier: Modifier = Modifier,
+                    isCompact: Boolean = false
+                ) {
                     val activeKey = when {
+                        clinicalAiPatient != null -> "CLINICAL_AI"
                         showRegisterPatientScreen -> "REGISTER"
                         activePatientId != null -> "PATIENT_${activePatientId}"
                         else -> "TAB_${currentTab.name}"
@@ -143,44 +201,119 @@ fun MainNavigation() {
                     AnimatedContent(
                         targetState = activeKey,
                         transitionSpec = {
-                            val targetIsChild = targetState.startsWith("PATIENT_") || targetState == "REGISTER"
-                            val initialIsChild = initialState.startsWith("PATIENT_") || initialState == "REGISTER"
+                            val targetDepth = when {
+                                targetState == "CLINICAL_AI" -> 2
+                                targetState == "REGISTER" -> 1
+                                targetState.startsWith("PATIENT_") -> 1
+                                targetState.startsWith("TAB_") -> 0
+                                else -> 0
+                            }
+                            val initialDepth = when {
+                                initialState == "CLINICAL_AI" -> 2
+                                initialState == "REGISTER" -> 1
+                                initialState.startsWith("PATIENT_") -> 1
+                                initialState.startsWith("TAB_") -> 0
+                                else -> 0
+                            }
 
-                            if (targetIsChild) {
-                                slideInHorizontally(initialOffsetX = { it }, animationSpec = tween(280, easing = FastOutSlowInEasing)) +
-                                        fadeIn(animationSpec = tween(280)) togetherWith
-                                slideOutHorizontally(targetOffsetX = { -it / 3 }, animationSpec = tween(240, easing = FastOutSlowInEasing)) +
-                                        fadeOut(animationSpec = tween(200))
-                            } else if (initialIsChild) {
-                                slideInHorizontally(initialOffsetX = { -it / 3 }, animationSpec = tween(240, easing = FastOutSlowInEasing)) +
-                                        fadeIn(animationSpec = tween(240)) togetherWith
-                                slideOutHorizontally(targetOffsetX = { it }, animationSpec = tween(280, easing = FastOutSlowInEasing)) +
-                                        fadeOut(animationSpec = tween(200))
-                            } else {
-                                val targetTab = runCatching { AppDestination.valueOf(targetState.removePrefix("TAB_")) }.getOrNull()
-                                val initialTab = runCatching { AppDestination.valueOf(initialState.removePrefix("TAB_")) }.getOrNull()
-
-                                if (targetTab != null && initialTab != null && targetTab.ordinal != initialTab.ordinal) {
-                                    if (targetTab.ordinal > initialTab.ordinal) {
-                                        (slideInHorizontally(initialOffsetX = { (it * 0.20f).toInt() }, animationSpec = tween(240, easing = FastOutSlowInEasing)) +
-                                                fadeIn(animationSpec = tween(240, easing = LinearOutSlowInEasing))) togetherWith
-                                        (slideOutHorizontally(targetOffsetX = { (-it * 0.20f).toInt() }, animationSpec = tween(200, easing = FastOutSlowInEasing)) +
-                                                fadeOut(animationSpec = tween(180, easing = FastOutSlowInEasing)))
-                                    } else {
-                                        (slideInHorizontally(initialOffsetX = { (-it * 0.20f).toInt() }, animationSpec = tween(240, easing = FastOutSlowInEasing)) +
-                                                fadeIn(animationSpec = tween(240, easing = LinearOutSlowInEasing))) togetherWith
-                                        (slideOutHorizontally(targetOffsetX = { (it * 0.20f).toInt() }, animationSpec = tween(200, easing = FastOutSlowInEasing)) +
-                                                fadeOut(animationSpec = tween(180, easing = FastOutSlowInEasing)))
+                            when {
+                                // PUSH: Moving deeper into hierarchy (e.g. Tab -> Register/Patient, or Patient -> Clinical AI)
+                                targetDepth > initialDepth -> {
+                                    (slideInHorizontally(
+                                        initialOffsetX = { fullWidth -> fullWidth },
+                                        animationSpec = tween(300, easing = FastOutSlowInEasing)
+                                    ) + fadeIn(
+                                        animationSpec = tween(250, easing = FastOutSlowInEasing)
+                                    )).togetherWith(
+                                        slideOutHorizontally(
+                                            targetOffsetX = { fullWidth -> -fullWidth / 4 },
+                                            animationSpec = tween(300, easing = FastOutSlowInEasing)
+                                        ) + fadeOut(
+                                            animationSpec = tween(250, easing = FastOutSlowInEasing)
+                                        )
+                                    ).apply {
+                                        targetContentZIndex = 1f
                                     }
-                                } else {
-                                    fadeIn(animationSpec = tween(200)) togetherWith fadeOut(animationSpec = tween(180))
                                 }
+
+                                // POP: Returning up the hierarchy (e.g. Clinical AI -> Patient, or Patient/Register -> Tab)
+                                targetDepth < initialDepth -> {
+                                    (slideInHorizontally(
+                                        initialOffsetX = { fullWidth -> -fullWidth / 4 },
+                                        animationSpec = tween(300, easing = FastOutSlowInEasing)
+                                    ) + fadeIn(
+                                        animationSpec = tween(250, easing = FastOutSlowInEasing)
+                                    )).togetherWith(
+                                        slideOutHorizontally(
+                                            targetOffsetX = { fullWidth -> fullWidth },
+                                            animationSpec = tween(300, easing = FastOutSlowInEasing)
+                                        ) + fadeOut(
+                                            animationSpec = tween(250, easing = FastOutSlowInEasing)
+                                        )
+                                    ).apply {
+                                        targetContentZIndex = -1f
+                                    }
+                                }
+
+                                // SAME DEPTH: E.g., Register -> Patient after registration
+                                initialState == "REGISTER" && targetState.startsWith("PATIENT_") -> {
+                                    (slideInHorizontally(
+                                        initialOffsetX = { fullWidth -> fullWidth },
+                                        animationSpec = tween(300, easing = FastOutSlowInEasing)
+                                    ) + fadeIn(
+                                        animationSpec = tween(250, easing = FastOutSlowInEasing)
+                                    )).togetherWith(
+                                        slideOutHorizontally(
+                                            targetOffsetX = { fullWidth -> -fullWidth / 4 },
+                                            animationSpec = tween(300, easing = FastOutSlowInEasing)
+                                        ) + fadeOut(
+                                            animationSpec = tween(250, easing = FastOutSlowInEasing)
+                                        )
+                                    ).apply {
+                                        targetContentZIndex = 1f
+                                    }
+                                }
+
+                                // SAME DEPTH: Tab to Tab navigation
+                                targetState.startsWith("TAB_") && initialState.startsWith("TAB_") -> {
+                                    val targetTab = runCatching { AppDestination.valueOf(targetState.removePrefix("TAB_")) }.getOrNull()
+                                    val initialTab = runCatching { AppDestination.valueOf(initialState.removePrefix("TAB_")) }.getOrNull()
+
+                                    if (targetTab != null && initialTab != null && targetTab.ordinal != initialTab.ordinal) {
+                                        val isForward = targetTab.ordinal > initialTab.ordinal
+                                        val enterOffset = if (isForward) 0.15f else -0.15f
+                                        val exitOffset = if (isForward) -0.15f else 0.15f
+
+                                        (slideInHorizontally(
+                                            initialOffsetX = { fullWidth -> (fullWidth * enterOffset).toInt() },
+                                            animationSpec = tween(250, easing = FastOutSlowInEasing)
+                                        ) + fadeIn(
+                                            animationSpec = tween(250, easing = LinearOutSlowInEasing)
+                                        )).togetherWith(
+                                            slideOutHorizontally(
+                                                targetOffsetX = { fullWidth -> (fullWidth * exitOffset).toInt() },
+                                                animationSpec = tween(250, easing = FastOutSlowInEasing)
+                                            ) + fadeOut(
+                                                animationSpec = tween(200, easing = FastOutSlowInEasing)
+                                            )
+                                        )
+                                    } else {
+                                        fadeIn(animationSpec = tween(200)) togetherWith fadeOut(animationSpec = tween(180))
+                                    }
+                                }
+
+                                // Default fallback
+                                else -> fadeIn(animationSpec = tween(250)) togetherWith fadeOut(animationSpec = tween(200))
                             }
                         },
                         modifier = modifier.fillMaxSize(),
                         label = "ScreenNavigationTransition"
                     ) { key ->
                         when {
+                            key == "CLINICAL_AI" -> CdsCopilotScreen(
+                                onBack = { clinicalAiPatient = null },
+                                initialPatient = clinicalAiPatient
+                            )
                             key == "REGISTER" -> {
                                 RegisterPatientScreen(
                                     onBack = { showRegisterPatientScreen = false },
@@ -196,34 +329,51 @@ fun MainNavigation() {
                                     patientId = pId,
                                     onBack = { activePatientId = null },
                                     onOpenIssuePrescription = { p -> prescriptionTargetPatient = p },
-                                    onOpenAddReportScreen = { p -> reportPatientTarget = p }
+                                    onOpenAddReportScreen = { p -> reportPatientTarget = p },
+                                    onOpenClinicalAi = { p -> clinicalAiPatient = p }
                                 )
                             }
                             key.startsWith("TAB_") -> {
                                 val tabName = key.removePrefix("TAB_")
                                 val dest = runCatching { AppDestination.valueOf(tabName) }.getOrDefault(currentTab)
+                                val tabModifier = if (isCompact) {
+                                    Modifier.padding(bottom = 96.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
+                                } else {
+                                    Modifier
+                                }
                                 when (dest) {
                                     AppDestination.TODAY -> TodayQueueScreen(
+                                        modifier = tabModifier,
                                         onOpenPatientChart = { patientId -> activePatientId = patientId }
                                     )
                                     AppDestination.PATIENTS -> PatientRosterScreen(
+                                        modifier = tabModifier,
                                         onSelectPatient = { patientId -> activePatientId = patientId },
                                         onNavigateToRegisterPatient = { showRegisterPatientScreen = true }
                                     )
                                     AppDestination.CDS -> CdsCopilotScreen(
+                                        modifier = tabModifier,
                                         onBack = { currentTab = AppDestination.TODAY }
                                     )
                                     AppDestination.SCHEDULE -> ScheduleScreen(
+                                        modifier = tabModifier,
                                         onOpenPatientChart = { patientId -> activePatientId = patientId },
                                         onNavigateToRegisterPatient = { showRegisterPatientScreen = true }
                                     )
                                     AppDestination.PROFILE -> ProfileScreen(
+                                        modifier = tabModifier,
                                         onSignOut = { rootDestination = RootDestination.WELCOME }
                                     )
                                 }
                             }
                             else -> {
+                                val tabModifier = if (isCompact) {
+                                    Modifier.padding(bottom = 96.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
+                                } else {
+                                    Modifier
+                                }
                                 TodayQueueScreen(
+                                    modifier = tabModifier,
                                     onOpenPatientChart = { patientId -> activePatientId = patientId }
                                 )
                             }
@@ -231,54 +381,89 @@ fun MainNavigation() {
                     }
                 }
 
+                val isChildScreen = activePatientId != null || showRegisterPatientScreen || clinicalAiPatient != null
+
                 if (isCompact) {
                     Scaffold(
                         modifier = Modifier.fillMaxSize(),
                         containerColor = ThornburyCanvas,
-                        bottomBar = {
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                color = ThornburyCanvas,
-                                border = BorderStroke(1.dp, ThornburyHairline)
+                        contentWindowInsets = WindowInsets.statusBars
+                    ) { innerPadding ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(innerPadding)
+                        ) {
+                            ScreenContentHost(
+                                modifier = Modifier.fillMaxSize(),
+                                isCompact = true
+                            )
+
+                            AnimatedVisibility(
+                                visible = !isChildScreen,
+                                enter = slideInVertically(
+                                    initialOffsetY = { it },
+                                    animationSpec = tween(280, easing = FastOutSlowInEasing)
+                                ) + fadeIn(animationSpec = tween(200)),
+                                exit = slideOutVertically(
+                                    targetOffsetY = { it },
+                                    animationSpec = tween(240, easing = FastOutSlowInEasing)
+                                ) + fadeOut(animationSpec = tween(180)),
+                                modifier = Modifier.align(Alignment.BottomCenter)
                             ) {
-                                NavigationBar(
-                                    containerColor = ThornburyCanvas,
-                                    contentColor = ThornburyInk,
-                                    tonalElevation = 0.dp
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .navigationBarsPadding()
+                                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                                    shape = RoundedCornerShape(28.dp),
+                                    color = ThornburySurfaceCard,
+                                    tonalElevation = 4.dp,
+                                    shadowElevation = 8.dp,
+                                    border = BorderStroke(1.dp, ThornburyHairline)
                                 ) {
-                                    AppDestination.entries.forEach { destination ->
-                                        val isSelected = currentTab == destination
-                                        NavigationBarItem(
-                                            selected = isSelected,
-                                            onClick = { navigateToTab(destination) },
-                                            icon = {
-                                                Icon(
-                                                    imageVector = destination.icon,
-                                                    contentDescription = destination.label
-                                                )
-                                            },
-                                            label = {
-                                                Text(
-                                                    text = destination.label,
-                                                    style = MaterialTheme.typography.labelSmall.copy(
-                                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                    NavigationBar(
+                                        containerColor = Color.Transparent,
+                                        contentColor = ThornburyInk,
+                                        tonalElevation = 0.dp,
+                                        windowInsets = WindowInsets(0, 0, 0, 0),
+                                        modifier = Modifier.height(72.dp)
+                                    ) {
+                                        AppDestination.values().forEach { destination ->
+                                            val isSelected = currentTab == destination
+                                            NavigationBarItem(
+                                                selected = isSelected,
+                                                onClick = { navigateToTab(destination) },
+                                                icon = {
+                                                    Icon(
+                                                        imageVector = destination.icon,
+                                                        contentDescription = destination.label,
+                                                        modifier = Modifier.size(if (isSelected) 22.dp else 20.dp)
                                                     )
+                                                },
+                                                label = {
+                                                    Text(
+                                                        text = destination.label,
+                                                        maxLines = 1,
+                                                        style = MaterialTheme.typography.labelSmall.copy(
+                                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                                            fontSize = 11.sp
+                                                        )
+                                                    )
+                                                },
+                                                colors = NavigationBarItemDefaults.colors(
+                                                    selectedIconColor = ThornburyPrimary,
+                                                    selectedTextColor = ThornburyPrimaryText,
+                                                    unselectedIconColor = ThornburyMuted,
+                                                    unselectedTextColor = ThornburyMuted,
+                                                    indicatorColor = ThornburyPrimaryWash
                                                 )
-                                            },
-                                            colors = NavigationBarItemDefaults.colors(
-                                                selectedIconColor = ThornburyPrimary,
-                                                selectedTextColor = ThornburyPrimary,
-                                                unselectedIconColor = ThornburyMuted,
-                                                unselectedTextColor = ThornburyMuted,
-                                                indicatorColor = ThornburySurfaceSoft
                                             )
-                                        )
+                                        }
                                     }
                                 }
                             }
                         }
-                    ) { innerPadding ->
-                        ScreenContentHost(modifier = Modifier.padding(innerPadding))
                     }
                 } else {
                     // Tablet & Wide Screen Navigation Rail layout
@@ -290,38 +475,39 @@ fun MainNavigation() {
                         Surface(
                             modifier = Modifier
                                 .fillMaxHeight()
-                                .width(92.dp),
-                            color = ThornburyCanvas,
-                            border = BorderStroke(1.dp, ThornburyHairline)
+                                .width(96.dp),
+                            color = ThornburySurfaceSoft,
+                            tonalElevation = 2.dp,
+                            border = BorderStroke(1.dp, ThornburyHairlineSoft)
                         ) {
                             NavigationRail(
-                                containerColor = ThornburyCanvas,
+                                containerColor = Color.Transparent,
                                 contentColor = ThornburyInk,
                                 header = {
                                     Column(
-                                        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
-                                        modifier = Modifier.padding(top = 18.dp, bottom = 16.dp)
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        modifier = Modifier.padding(top = 20.dp, bottom = 16.dp)
                                     ) {
                                         Surface(
-                                            shape = RoundedCornerShape(12.dp),
+                                            shape = RoundedCornerShape(16.dp),
                                             color = ThornburyPrimaryWash,
-                                            border = BorderStroke(1.dp, ThornburyHairline)
+                                            border = BorderStroke(1.dp, ThornburyPrimary.copy(alpha = 0.25f))
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.MedicalServices,
-                                                contentDescription = "Dentara",
+                                                contentDescription = "Practix",
                                                 tint = ThornburyPrimary,
                                                 modifier = Modifier
-                                                    .padding(8.dp)
+                                                    .padding(10.dp)
                                                     .size(24.dp)
                                             )
                                         }
-                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Spacer(modifier = Modifier.height(8.dp))
                                         Text(
-                                            text = "DENTARA",
+                                            text = "PRACTIX",
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 fontWeight = FontWeight.Black,
-                                                letterSpacing = 1.2.sp
+                                                letterSpacing = 1.4.sp
                                             ),
                                             color = ThornburyInk
                                         )
@@ -330,7 +516,7 @@ fun MainNavigation() {
                                 modifier = Modifier.fillMaxHeight()
                             ) {
                                 Spacer(modifier = Modifier.weight(1f))
-                                AppDestination.entries.forEach { destination ->
+                                AppDestination.values().forEach { destination ->
                                     val isSelected = currentTab == destination
                                     NavigationRailItem(
                                         selected = isSelected,
@@ -338,23 +524,24 @@ fun MainNavigation() {
                                         icon = {
                                             Icon(
                                                 imageVector = destination.icon,
-                                                contentDescription = destination.label
+                                                contentDescription = destination.label,
+                                                modifier = Modifier.size(if (isSelected) 22.dp else 20.dp)
                                             )
                                         },
                                         label = {
                                             Text(
                                                 text = destination.label,
                                                 style = MaterialTheme.typography.labelSmall.copy(
-                                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                                                 )
                                             )
                                         },
                                         colors = NavigationRailItemDefaults.colors(
                                             selectedIconColor = ThornburyPrimary,
-                                            selectedTextColor = ThornburyPrimary,
+                                            selectedTextColor = ThornburyPrimaryText,
                                             unselectedIconColor = ThornburyMuted,
                                             unselectedTextColor = ThornburyMuted,
-                                            indicatorColor = ThornburySurfaceSoft
+                                            indicatorColor = ThornburyPrimaryWash
                                         ),
                                         modifier = Modifier.padding(vertical = 6.dp)
                                     )
@@ -362,7 +549,10 @@ fun MainNavigation() {
                                 Spacer(modifier = Modifier.weight(1.5f))
                             }
                         }
-                        ScreenContentHost(modifier = Modifier.weight(1f))
+                        ScreenContentHost(
+                            modifier = Modifier.weight(1f),
+                            isCompact = false
+                        )
                     }
                 }
             }
@@ -396,4 +586,5 @@ fun MainNavigation() {
             }
         }
     }
+}
 }

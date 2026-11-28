@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Practix Redesign — Phase 3 · Round 1 Directions Comparator</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0F172A;
+      color: #F8FAFC;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: #1E293B;
+      border-bottom: 1px solid #334155;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .title-group h1 {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      color: #FFFFFF;
+    }
+    .title-group p {
+      font-size: 13px;
+      color: #94A3B8;
+      margin-top: 2px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+    }
+    .view-btn {
+      background: #334155;
+      border: 1px solid #475569;
+      color: #CBD5E1;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .view-btn.active {
+      background: #0284C7;
+      color: white;
+      border-color: #38BDF8;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
+    }
+
+    /* Container */
+    .viewport {
+      flex: 1;
+      padding: 24px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      overflow-x: auto;
+    }
+
+    iframe {
+      width: 1280px;
+      height: 800px;
+      border: none;
+      border-radius: 18px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.6);
+      background: #FFFFFF;
+      transition: all 0.2s ease;
+    }
+
+    .cards-overview {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      width: 100%;
+      max-width: 1320px;
+      margin-bottom: 24px;
+    }
+
+    .info-card {
+      background: #1E293B;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 16px 20px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .info-card:hover {
+      border-color: #0284C7;
+      transform: translateY(-2px);
+    }
+    .info-card.selected {
+      border-color: #38BDF8;
+      background: #172554;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.2);
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+    .badge-a { background: #E0F2FE; color: #0284C7; }
+    .badge-b { background: #CCFBF1; color: #0D9488; }
+    .badge-c { background: #38BDF8; color: #020408; }
+
+    .info-card h3 {
+      font-size: 16px;
+      font-weight: 700;
+      color: #FFFFFF;
+      margin-bottom: 6px;
+    }
+    .info-card p {
+      font-size: 13px;
+      color: #94A3B8;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="title-group">
+      <h1>Practix Redesign · Phase 3: Hero Screen Directions</h1>
+      <p>Comparing 3 distinct design architectures for the 10"–12" Operatory Cockpit</p>
+    </div>
+
+    <div class="controls">
+      <button class="view-btn active" onclick="switchFrame('a-surgical-precision.html', 0)">Direction A: Surgical Precision</button>
+      <button class="view-btn" onclick="switchFrame('b-ergonomic-comfort.html', 1)">Direction B: Ergonomic Studio</button>
+      <button class="view-btn" onclick="switchFrame('c-dark-cockpit.html', 2)">Direction C: Dark Cockpit</button>
+    </div>
+  </header>
+
+  <div class="viewport" style="flex-direction: column; align-items: center;">
+    <div class="cards-overview">
+      <div class="info-card selected" onclick="switchFrame('a-surgical-precision.html', 0)">
+        <span class="badge badge-a">Direction A</span>
+        <h3>Surgical Precision</h3>
+        <p><strong>Idea:</strong> High-contrast clinical sterile white &amp; cyan with geometric facet arches and bottom tactile condition dock.<br><strong>Best for:</strong> Maximum diagnostic glanceability and speed under bright dental lighting.</p>
+      </div>
+
+      <div class="info-card" onclick="switchFrame('b-ergonomic-comfort.html', 1)">
+        <span class="badge badge-b">Direction B</span>
+        <h3>Ergonomic Studio</h3>
+        <p><strong>Idea:</strong> Warm porcelain &amp; medical teal with enlarged 56dp+ touch targets, quadrant switching dial, and relaxed spacing.<br><strong>Best for:</strong> Gloved touch ergonomics, reducing clinician fatigue, and approachable patient-facing visuals.</p>
+      </div>
+
+      <div class="info-card" onclick="switchFrame('c-dark-cockpit.html', 2)">
+        <span class="badge badge-c">Direction C</span>
+        <h3>Dark Cockpit</h3>
+        <p><strong>Idea:</strong> Obsidian OLED pro console with luminous vector teeth and integrated live Whisper.cpp audio spectrum telemetry.<br><strong>Best for:</strong> Anti-glare in dimmed surgical suites, operating microscopes, and high-tech telemetry focus.</p>
+      </div>
+    </div>
+
+    <iframe id="previewFrame" src="a-surgical-precision.html"></iframe>
+  </div>
+
+  <script>
+    function switchFrame(url, index) {
+      document.getElementById('previewFrame').src = url;
+      document.querySelectorAll('.view-btn').forEach((btn, i) => {
+        btn.classList.toggle('active', i === index);
+      });
+      document.querySelectorAll('.info-card').forEach((card, i) => {
+        card.classList.toggle('selected', i === index);
+      });
+    }
+  </script>
+</body>
+</html>

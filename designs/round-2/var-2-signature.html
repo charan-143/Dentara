@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Practix — Round 2 · Variation 2: Signature Interaction</title>
+  <style>
+    :root {
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --text: #0F172A;
+      --text-muted: #64748B;
+      --primary: #0284C7;
+      --primary-hover: #0369A1;
+      --primary-subtle: #E0F2FE;
+      --danger: #DC2626;
+      --danger-subtle: #FEE2E2;
+      --warning: #D97706;
+      --warning-subtle: #FEF3C7;
+      --success: #16A34A;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --mono: "SF Mono", Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      font-family: var(--font);
+      background-color: #E2E8F0;
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .tablet-frame {
+      width: 1280px;
+      height: 800px;
+      background: var(--bg);
+      border-radius: 20px;
+      box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(15, 23, 42, 0.08);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Header */
+    .header {
+      height: 64px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      flex-shrink: 0;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      background: var(--primary);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: 900;
+    }
+
+    .patient-block {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-left: 16px;
+      border-left: 1px solid var(--border);
+    }
+    .patient-name { font-size: 16px; font-weight: 700; }
+    .patient-meta { font-size: 13px; color: var(--text-muted); }
+
+    .allergy-pill {
+      background: var(--danger-subtle);
+      border: 1px solid rgba(220, 38, 38, 0.3);
+      color: var(--danger);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 6px 14px;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--danger);
+      border-radius: 50%;
+      animation: alertPulse 2s infinite;
+    }
+    @keyframes alertPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.4); opacity: 0.5; }
+    }
+
+    /* Workspace */
+    .workspace {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Left Charting Pane (58%) */
+    .chart-pane {
+      width: 58%;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .pane-toolbar {
+      height: 48px;
+      border-bottom: 1px solid var(--border);
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg);
+    }
+
+    .arch-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      position: relative;
+    }
+
+    .arch-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .arch-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .teeth-grid {
+      display: grid;
+      grid-template-columns: repeat(16, 1fr);
+      gap: 4px;
+    }
+
+    .tooth-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      position: relative;
+    }
+    .tooth-num {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .tooth-card.selected .tooth-num {
+      color: var(--primary);
+      font-weight: 900;
+    }
+
+    .tooth-box {
+      width: 36px;
+      height: 36px;
+      background: #FFFFFF;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      position: relative;
+      transition: all 0.15s ease;
+    }
+    .tooth-card.selected .tooth-box {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px var(--primary-subtle);
+    }
+
+    .facet {
+      fill: #F8FAFC;
+      stroke: #CBD5E1;
+      stroke-width: 0.8;
+      cursor: pointer;
+      transition: fill 0.15s ease;
+    }
+    .facet:hover { fill: #BAE6FD; }
+    .facet.caries { fill: var(--danger) !important; }
+    .facet.restored { fill: #2563EB !important; }
+
+    .tooth-card.missing .tooth-box { opacity: 0.25; background: #E2E8F0; }
+    .tooth-card.missing::after {
+      content: "✕";
+      position: absolute;
+      top: 18px;
+      font-size: 20px;
+      color: var(--text-muted);
+      font-weight: 900;
+    }
+
+    /* SIGNATURE MOVE: Floating Radial Surface Compass */
+    .radial-compass {
+      position: absolute;
+      width: 220px;
+      height: 220px;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border-strong);
+      border-radius: 50%;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.2), 0 0 0 1px rgba(15, 23, 42, 0.05);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .compass-center {
+      width: 64px;
+      height: 64px;
+      background: var(--surface-subtle);
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border);
+    }
+    .compass-tooth-id {
+      font-family: var(--mono);
+      font-weight: 900;
+      font-size: 16px;
+      color: var(--primary);
+    }
+    .compass-label {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .petal {
+      position: absolute;
+      width: 44px;
+      height: 38px;
+      background: #FFFFFF;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 13px;
+      color: var(--text);
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+      transition: all 0.15s ease;
+    }
+    .petal:hover { background: var(--primary-subtle); border-color: var(--primary); color: var(--primary); transform: scale(1.08); }
+    .petal-o { top: 12px; }
+    .petal-b { bottom: 12px; }
+    .petal-m { left: 12px; }
+    .petal-d { right: 12px; }
+
+    /* Right Document Pane with Audio Scrubber (42%) */
+    .doc-pane {
+      width: 42%;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* SIGNATURE MOVE: Interactive Audio Waveform Scrubber */
+    .audio-telemetry-hud {
+      background: #FFFFFF;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .scrubber-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .waveform-scrubber {
+      height: 32px;
+      background: #F1F5F9;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      padding: 0 8px;
+      cursor: pointer;
+      position: relative;
+    }
+    .w-bar {
+      flex: 1;
+      background: #94A3B8;
+      border-radius: 2px;
+      height: 10px;
+      transition: background 0.15s ease;
+    }
+    .w-bar.active-sample {
+      background: var(--primary);
+      height: 24px;
+    }
+    .playhead {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 35%;
+      width: 2px;
+      background: var(--danger);
+    }
+
+    .doc-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .soap-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    }
+    .soap-tag {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--primary);
+      margin-bottom: 6px;
+      letter-spacing: 0.5px;
+    }
+
+    .doc-footer {
+      height: 72px;
+      background: #FFFFFF;
+      border-top: 1px solid var(--border);
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .btn-seal {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.35);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="tablet-frame">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-left">
+        <div class="brand-mark">Px</div>
+        <div class="patient-block">
+          <span class="patient-name">Eleanor Vance</span>
+          <span class="patient-meta">34 F · DOB 14/08/1992 · Operatory 1</span>
+        </div>
+      </div>
+
+      <div class="allergy-pill">
+        <div class="pulse-dot"></div>
+        <span>PENICILLIN ALLERGY (ANAPHYLAXIS)</span>
+      </div>
+
+      <div style="font-size:13px; font-weight:700; background:var(--surface-subtle); padding:6px 12px; border-radius:8px;">
+        Dr. Rivera (DDS)
+      </div>
+    </header>
+
+    <!-- Workspace -->
+    <div class="workspace">
+      <!-- Chart Pane -->
+      <section class="chart-pane">
+        <div class="pane-toolbar">
+          <span style="font-size:12px; font-weight:700; color:var(--primary);">Permanent Arch (32 Teeth)</span>
+          <span style="font-size:12px; color:var(--text-muted);">Tap any tooth to summon Radial Compass</span>
+        </div>
+
+        <div class="arch-area">
+          <div class="arch-card">
+            <div class="arch-label">
+              <span>Upper Right (Q1)</span>
+              <span>Maxillary Arch</span>
+              <span>Upper Left (Q2)</span>
+            </div>
+            <div class="teeth-grid">
+              <div class="tooth-card missing"><div class="tooth-num">18</div><div class="tooth-box"></div></div>
+              <div class="tooth-card"><div class="tooth-num">17</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="facet" points="0,0 40,0 30,10 10,10"/><polygon class="facet" points="40,0 40,40 30,30 30,10"/><polygon class="facet" points="40,40 0,40 10,30 30,30"/><polygon class="facet" points="0,40 0,0 10,10 10,30"/><polygon class="facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-card selected" id="tooth16Card"><div class="tooth-num">16</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="facet" points="0,0 40,0 30,10 10,10"/><polygon class="facet caries" points="40,0 40,40 30,30 30,10"/><polygon class="facet" points="40,40 0,40 10,30 30,30"/><polygon class="facet" points="0,40 0,0 10,10 10,30"/><polygon class="facet caries" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-card"><div class="tooth-num">15</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="facet" points="0,0 40,0 30,10 10,10"/><polygon class="facet" points="40,0 40,40 30,30 30,10"/><polygon class="facet" points="40,40 0,40 10,30 30,30"/><polygon class="facet" points="0,40 0,0 10,10 10,30"/><polygon class="facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-card"><div class="tooth-num">14</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="facet" points="0,0 40,0 30,10 10,10"/><polygon class="facet" points="40,0 40,40 30,30 30,10"/><polygon class="facet" points="40,40 0,40 10,30 30,30"/><polygon class="facet" points="0,40 0,0 10,10 10,30"/><polygon class="facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-card"><div class="tooth-num">13</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="facet" points="0,0 40,0 30,10 10,10"/><polygon class="facet" points="40,0 40,40 30,30 30,10"/><polygon class="facet" points="40,40 0,40 10,30 30,30"/><polygon class="facet" points="0,40 0,0 10,10 10,30"/><polygon class="facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-card"><div class="tooth-num">12</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="facet" points="0,0 40,0 30,10 10,10"/><polygon class="facet" points="40,0 40,40 30,30 30,10"/><polygon class="facet" points="40,40 0,40 10,30 30,30"/><polygon class="facet" points="0,40 0,0 10,10 10,30"/><polygon class="facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-card"><div class="tooth-num">11</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="facet" points="0,0 40,0 30,10 10,10"/><polygon class="facet" points="40,0 40,40 30,30 30,10"/><polygon class="facet" points="40,40 0,40 10,30 30,30"/><polygon class="facet" points="0,40 0,0 10,10 10,30"/><polygon class="facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+
+              <div class="tooth-card"><div class="tooth-num">21</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="facet" points="0,0 40,0 30,10 10,10"/><polygon class="facet" points="40,0 40,40 30,30 30,10"/><polygon class="facet" points="40,40 0,40 10,30 30,30"/><polygon class="facet" points="0,40 0,0 10,10 10,30"/><polygon class="facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-card"><div class="tooth-num">22</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="facet" points="0,0 40,0 30,10 10,10"/><polygon class="facet" points="40,0 40,40 30,30 30,10"/><polygon class="facet" points="40,40 0,40 10,30 30,30"/><polygon class="facet" points="0,40 0,0 10,10 10,30"/><polygon class="facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-card"><div class="tooth-num">23</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="facet" points="0,0 40,0 30,10 10,10"/><polygon class="facet" points="40,0 40,40 30,30 30,10"/><polygon class="facet" points="40,40 0,40 10,30 30,30"/><polygon class="facet" points="0,40 0,0 10,10 10,30"/><polygon class="facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-card"><div class="tooth-num">24</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="facet" points="0,0 40,0 30,10 10,10"/><polygon class="facet" points="40,0 40,40 30,30 30,10"/><polygon class="facet" points="40,40 0,40 10,30 30,30"/><polygon class="facet" points="0,40 0,0 10,10 10,30"/><polygon class="facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-card"><div class="tooth-num">25</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="facet" points="0,0 40,0 30,10 10,10"/><polygon class="facet" points="40,0 40,40 30,30 30,10"/><polygon class="facet" points="40,40 0,40 10,30 30,30"/><polygon class="facet" points="0,40 0,0 10,10 10,30"/><polygon class="facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-card"><div class="tooth-num">26</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="facet" points="0,0 40,0 30,10 10,10"/><polygon class="facet restored" points="40,0 40,40 30,30 30,10"/><polygon class="facet" points="40,40 0,40 10,30 30,30"/><polygon class="facet" points="0,40 0,0 10,10 10,30"/><polygon class="facet restored" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-card"><div class="tooth-num">27</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="facet" points="0,0 40,0 30,10 10,10"/><polygon class="facet" points="40,0 40,40 30,30 30,10"/><polygon class="facet" points="40,40 0,40 10,30 30,30"/><polygon class="facet" points="0,40 0,0 10,10 10,30"/><polygon class="facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-card"><div class="tooth-num">28</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="facet" points="0,0 40,0 30,10 10,10"/><polygon class="facet" points="40,0 40,40 30,30 30,10"/><polygon class="facet" points="40,40 0,40 10,30 30,30"/><polygon class="facet" points="0,40 0,0 10,10 10,30"/><polygon class="facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- FLOATING RADIAL COMPASS WIDGET -->
+        <div class="radial-compass" id="radialCompass" style="top: 140px; left: 100px;">
+          <div class="compass-center">
+            <span class="compass-tooth-id">16</span>
+            <span class="compass-label">TOOTH</span>
+          </div>
+          <button class="petal petal-o" onclick="chartPetal('Occlusal')">O</button>
+          <button class="petal petal-m" onclick="chartPetal('Mesial')">M</button>
+          <button class="petal petal-d" style="background:#FEE2E2; color:#DC2626; border-color:#DC2626;" onclick="chartPetal('Distal')">D</button>
+          <button class="petal petal-b" onclick="chartPetal('Buccal')">B</button>
+        </div>
+      </section>
+
+      <!-- Right Pane with Scrubber -->
+      <section class="doc-pane">
+        <!-- Interactive Audio Scrubber -->
+        <div class="audio-telemetry-hud">
+          <div class="scrubber-header">
+            <span>LIVE WHISPER SCRIBE · 04:12</span>
+            <span style="color:var(--primary); font-weight:800;">TAP TO REPLAY FINDING</span>
+          </div>
+          <div class="waveform-scrubber" onclick="alert('Playing back audio snippet: Caries on distal occlusal of 16')">
+            <div class="playhead"></div>
+            <div class="w-bar" style="height:8px;"></div>
+            <div class="w-bar active-sample" style="height:26px;"></div>
+            <div class="w-bar active-sample" style="height:20px;"></div>
+            <div class="w-bar" style="height:12px;"></div>
+            <div class="w-bar" style="height:6px;"></div>
+            <div class="w-bar" style="height:18px;"></div>
+            <div class="w-bar" style="height:14px;"></div>
+          </div>
+        </div>
+
+        <div class="doc-body">
+          <div class="soap-card">
+            <div class="soap-tag">S · SUBJECTIVE</div>
+            <p style="font-size:13px; line-height:1.5;">Patient reports mild cold sensitivity on upper right quadrant.</p>
+          </div>
+
+          <div class="soap-card">
+            <div class="soap-tag">O · OBJECTIVE FINDINGS</div>
+            <p style="font-size:13px; line-height:1.5;">
+              • Tooth 16: Active Caries (Distal-Occlusal).<br>
+              • Tooth 26: Sound Occlusal restoration.
+            </p>
+          </div>
+
+          <div class="soap-card">
+            <div class="soap-tag">A · ASSESSMENT</div>
+            <p style="font-size:13px; line-height:1.5;">Coronal caries #16 (DO) with reversible pulpitis.</p>
+          </div>
+
+          <div class="soap-card">
+            <div class="soap-tag">P · PLAN</div>
+            <p style="font-size:13px; line-height:1.5;">Class II composite restoration #16. Penicillin contraindications observed.</p>
+          </div>
+        </div>
+
+        <div class="doc-footer">
+          <span style="font-size:12px; font-weight:700; color:#15803D;">✓ Sam (RDA) Verified</span>
+          <button class="btn-seal" onclick="alert('Record sealed in encrypted store')">
+            <span>Sign &amp; Seal</span>
+            <span>🔒</span>
+          </button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    function chartPetal(surface) {
+      alert('Radial Compass: Charted ' + surface + ' surface on Tooth 16 with Active Caries tag!');
+    }
+  </script>
+</body>
+</html>

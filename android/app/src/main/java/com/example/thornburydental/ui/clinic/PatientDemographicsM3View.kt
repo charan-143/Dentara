@@ -50,6 +50,7 @@ import java.util.Calendar
 @Composable
 fun PatientDemographicsM3View(
     patient: Patient,
+    timelineItems: List<Pair<String, String>> = emptyList(),
     modifier: Modifier = Modifier
 ) {
     val scrollState = rememberScrollState()
@@ -182,6 +183,37 @@ fun PatientDemographicsM3View(
                 emptyMessage = "No familial oral health or genetic systemic conditions recorded.",
                 onEditClick = { activeHistoryEditType = ClinicalHistoryEditType.FAMILY }
             )
+        }
+
+        OutlinedCard(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.outlinedCardColors(containerColor = ThornburySurfaceSoft),
+            border = BorderStroke(1.dp, ThornburyHairline)
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Timeline, contentDescription = null, tint = ThornburyPrimary, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Patient timeline", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ThornburyInk)
+                }
+                if (timelineItems.isEmpty()) {
+                    Text("Visits, plans, prescriptions, and reports will appear here.", style = MaterialTheme.typography.bodySmall, color = ThornburyMuted)
+                } else {
+                    timelineItems.forEachIndexed { index, (title, detail) ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Surface(shape = CircleShape, color = ThornburyPrimaryWash, modifier = Modifier.size(10.dp)) {}
+                                if (index != timelineItems.lastIndex) Box(Modifier.width(1.dp).height(34.dp).background(ThornburyHairline))
+                            }
+                            Column(Modifier.weight(1f)) {
+                                Text(title, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = ThornburyInk)
+                                Text(detail, style = MaterialTheme.typography.bodySmall, color = ThornburyMuted)
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(20.dp))

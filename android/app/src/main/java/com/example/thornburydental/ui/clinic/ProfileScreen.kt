@@ -2,6 +2,8 @@ package com.example.thornburydental.ui.clinic
 
 import android.app.TimePickerDialog
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
@@ -16,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Assignment
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -37,6 +40,7 @@ import com.example.thornburydental.data.DentalRepository
 import com.example.thornburydental.data.ToothNumberingSystem
 import com.example.thornburydental.data.UserRole
 import com.example.thornburydental.reminder.ReminderManager
+import com.example.thornburydental.data.ClinicianAccentProfile
 import com.example.thornburydental.theme.*
 
 /**
@@ -78,6 +82,10 @@ fun ProfileScreen(
     val morningReminderEnabled by DentalRepository.morningReminderEnabled.collectAsState()
     val morningReminderTime by DentalRepository.morningReminderTime.collectAsState()
     val chairsideReminderDefaultMin by DentalRepository.chairsideReminderDefaultMin.collectAsState()
+    val isPerioAudioToneEnabled by DentalRepository.isPerioAudioToneEnabled.collectAsState()
+    val clinicianAccentProfile by DentalRepository.clinicianAccentProfile.collectAsState()
+    val ambientNoiseGateDb by DentalRepository.ambientNoiseGateDb.collectAsState()
+    val voiceCalibrationCompleted by DentalRepository.voiceCalibrationCompleted.collectAsState()
 
     val patients by DentalRepository.patients.collectAsState()
     val treatmentPlans by DentalRepository.treatmentPlans.collectAsState()
@@ -85,6 +93,7 @@ fun ProfileScreen(
     val appointments by DentalRepository.appointments.collectAsState()
 
     var showEditProfileDialog by remember { mutableStateOf(false) }
+    var showVoiceCalibrationWizard by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -94,19 +103,18 @@ fun ProfileScreen(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = ThornburyCanvas,
-            border = BorderStroke(1.dp, ThornburyHairline),
-            tonalElevation = 1.dp
+            tonalElevation = 0.dp
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 16.dp)
+                    .padding(horizontal = 20.dp, vertical = 18.dp)
             ) {
                 Text(
                     text = "Clinician Profile & Practice",
-                    style = MaterialTheme.typography.titleLarge.copy(
+                    style = MaterialTheme.typography.headlineMedium.copy(
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.3).sp
+                        letterSpacing = (-0.4).sp
                     ),
                     color = ThornburyInk
                 )
@@ -152,11 +160,17 @@ fun ProfileScreen(
                     isVoiceChartingEnabled = isVoiceChartingEnabled,
                     toothNumberingSystem = toothNumberingSystem,
                     isVoiceAutoApplyEnabled = isVoiceAutoApplyEnabled,
+                    isPerioAudioToneEnabled = isPerioAudioToneEnabled,
+                    clinicianAccentProfile = clinicianAccentProfile,
+                    ambientNoiseGateDb = ambientNoiseGateDb,
+                    voiceCalibrationCompleted = voiceCalibrationCompleted,
                     onDarkModeChange = { DentalRepository.setDarkModeEnabled(it) },
                     onNotificationsChange = { DentalRepository.setAppointmentRemindersEnabled(it) },
                     onVoiceChartingChange = { DentalRepository.setVoiceChartingEnabled(it) },
                     onToothNumberingChange = { DentalRepository.setToothNumberingSystem(it) },
-                    onVoiceAutoApplyChange = { DentalRepository.setVoiceAutoApplyEnabled(it) }
+                    onVoiceAutoApplyChange = { DentalRepository.setVoiceAutoApplyEnabled(it) },
+                    onPerioAudioToneChange = { DentalRepository.setPerioAudioToneEnabled(it) },
+                    onLaunchVoiceCalibration = { showVoiceCalibrationWizard = true }
                 )
 
                 SecurityShieldTelemetryCard(
@@ -201,11 +215,17 @@ fun ProfileScreen(
                         isVoiceChartingEnabled = isVoiceChartingEnabled,
                         toothNumberingSystem = toothNumberingSystem,
                         isVoiceAutoApplyEnabled = isVoiceAutoApplyEnabled,
+                        isPerioAudioToneEnabled = isPerioAudioToneEnabled,
+                        clinicianAccentProfile = clinicianAccentProfile,
+                        ambientNoiseGateDb = ambientNoiseGateDb,
+                        voiceCalibrationCompleted = voiceCalibrationCompleted,
                         onDarkModeChange = { DentalRepository.setDarkModeEnabled(it) },
                         onNotificationsChange = { DentalRepository.setAppointmentRemindersEnabled(it) },
                         onVoiceChartingChange = { DentalRepository.setVoiceChartingEnabled(it) },
                         onToothNumberingChange = { DentalRepository.setToothNumberingSystem(it) },
-                        onVoiceAutoApplyChange = { DentalRepository.setVoiceAutoApplyEnabled(it) }
+                        onVoiceAutoApplyChange = { DentalRepository.setVoiceAutoApplyEnabled(it) },
+                        onPerioAudioToneChange = { DentalRepository.setPerioAudioToneEnabled(it) },
+                        onLaunchVoiceCalibration = { showVoiceCalibrationWizard = true }
                     )
 
                     AccountSecurityCard(
@@ -334,6 +354,12 @@ fun ProfileScreen(
                 }
             }
         }
+    }
+
+    if (showVoiceCalibrationWizard) {
+        ClinicianVoiceCalibrationWizardDialog(
+            onDismiss = { showVoiceCalibrationWizard = false }
+        )
     }
 }
 
@@ -720,11 +746,17 @@ private fun ClinicalErgonomicsCard(
     isVoiceChartingEnabled: Boolean,
     toothNumberingSystem: ToothNumberingSystem,
     isVoiceAutoApplyEnabled: Boolean,
+    isPerioAudioToneEnabled: Boolean,
+    clinicianAccentProfile: ClinicianAccentProfile,
+    ambientNoiseGateDb: Float,
+    voiceCalibrationCompleted: Boolean,
     onDarkModeChange: (Boolean) -> Unit,
     onNotificationsChange: (Boolean) -> Unit,
     onVoiceChartingChange: (Boolean) -> Unit,
     onToothNumberingChange: (ToothNumberingSystem) -> Unit,
-    onVoiceAutoApplyChange: (Boolean) -> Unit
+    onVoiceAutoApplyChange: (Boolean) -> Unit,
+    onPerioAudioToneChange: (Boolean) -> Unit,
+    onLaunchVoiceCalibration: () -> Unit
 ) {
     OutlinedCard(
         modifier = Modifier.fillMaxWidth(),
@@ -778,6 +810,112 @@ private fun ClinicalErgonomicsCard(
                     checked = isVoiceChartingEnabled,
                     onCheckedChange = onVoiceChartingChange
                 )
+            }
+
+            if (isVoiceChartingEnabled) {
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Voice Calibration Banner
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = ThornburyCanvas,
+                    border = BorderStroke(1.dp, if (voiceCalibrationCompleted) ThornburyPrimary.copy(alpha = 0.4f) else Color(0xFFD97706).copy(alpha = 0.4f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.GraphicEq,
+                                    contentDescription = null,
+                                    tint = ThornburyPrimary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Operatory Noise & Accent Calibration",
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = ThornburyInk
+                                )
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = if (voiceCalibrationCompleted) Color(0xFF10B981).copy(alpha = 0.15f) else Color(0xFFF59E0B).copy(alpha = 0.15f)
+                            ) {
+                                Text(
+                                    text = if (voiceCalibrationCompleted) "CALIBRATED" else "UNCALIBRATED",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = if (voiceCalibrationCompleted) Color(0xFF047857) else Color(0xFFB45309),
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Acoustic profile: ${clinicianAccentProfile.displayName} (${clinicianAccentProfile.speechLocaleCode}) • Noise floor gate: ${ambientNoiseGateDb.toInt()} dB",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ThornburyMuted
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = onLaunchVoiceCalibration,
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, ThornburyPrimary),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = ThornburyPrimary),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(imageVector = Icons.Default.GraphicEq, contentDescription = null, modifier = Modifier.size(14.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = if (voiceCalibrationCompleted) "Recalibrate Operatory Acoustics (30s)" else "Launch 30-Second Voice Calibration",
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Voice-Triggered Audio Playback Confirmation (Tone Beeps)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                                contentDescription = null,
+                                tint = ThornburyPrimary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Perio Probing Tone Beeps",
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                color = ThornburyInk
+                            )
+                        }
+                        Text(
+                            text = "Distinct auditory tones for pocket entries (low tone for 1–3 mm, alert double tone for 5+ mm / bleeding). Keeps eyes inside the patient's mouth.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ThornburyMuted
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Switch(
+                        checked = isPerioAudioToneEnabled,
+                        onCheckedChange = onPerioAudioToneChange
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -1110,6 +1248,198 @@ private fun SecurityShieldTelemetryCard(
                     label = "VISITS",
                     value = visitsCount,
                     icon = Icons.Default.Event
+                )
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            var showBackupPassphraseDialog by remember { mutableStateOf(false) }
+            var backupPassphrase by remember { mutableStateOf("") }
+            val backupContext = LocalContext.current
+
+            val createBackupLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.CreateDocument("application/octet-stream")
+            ) { uri ->
+                val pass = backupPassphrase.toCharArray()
+                backupPassphrase = ""
+                if (uri != null && pass.isNotEmpty()) {
+                    runCatching {
+                        val dbFile = backupContext.getDatabasePath(
+                            com.example.thornburydental.data.db.ThornburyDbHelper.DATABASE_NAME
+                        )
+                        val payload = if (dbFile.exists()) dbFile.readBytes() else ByteArray(0)
+                        val encrypted = com.example.thornburydental.data.security.EncryptedBackupManager
+                            .encryptBackup(payload, pass)
+                        backupContext.contentResolver.openOutputStream(uri)?.use { it.write(encrypted) }
+                        Toast.makeText(backupContext, "Encrypted backup exported.", Toast.LENGTH_SHORT).show()
+                    }.onFailure {
+                        Toast.makeText(backupContext, "Backup export failed: ${it.message}", Toast.LENGTH_LONG).show()
+                    }
+                }
+                pass.fill('\u0000')
+            }
+
+            FilledTonalButton(
+                onClick = { showBackupPassphraseDialog = true },
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = ThornburyPrimaryWash,
+                    contentColor = ThornburyPrimaryText
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+            ) {
+                Icon(imageVector = Icons.Default.Backup, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Export Encrypted Recovery Backup", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            var showRestorePassphraseDialog by remember { mutableStateOf(false) }
+            var restorePassphrase by remember { mutableStateOf("") }
+
+            val restoreBackupLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.OpenDocument()
+            ) { uri ->
+                val pass = restorePassphrase.toCharArray()
+                restorePassphrase = ""
+                if (uri != null && pass.isNotEmpty()) {
+                    runCatching {
+                        val envelope = backupContext.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                            ?: error("Could not read selected backup file.")
+                        val restored = com.example.thornburydental.data.security.EncryptedBackupManager
+                            .decryptBackup(envelope, pass)
+                        val dbFile = backupContext.getDatabasePath(
+                            com.example.thornburydental.data.db.ThornburyDbHelper.DATABASE_NAME
+                        )
+                        dbFile.parentFile?.mkdirs()
+                        dbFile.writeBytes(restored)
+                        Toast.makeText(
+                            backupContext,
+                            "Backup decrypted & restored. Restart app to reload database.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }.onFailure {
+                        Toast.makeText(backupContext, "Restore failed: ${it.message}", Toast.LENGTH_LONG).show()
+                    }
+                }
+                pass.fill('\u0000')
+            }
+
+            OutlinedButton(
+                onClick = { showRestorePassphraseDialog = true },
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, ThornburyHairline),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+            ) {
+                Icon(imageVector = Icons.Default.Restore, contentDescription = null, modifier = Modifier.size(18.dp), tint = ThornburyInk)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Restore Encrypted Backup", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = ThornburyInk)
+            }
+
+            if (showRestorePassphraseDialog) {
+                AlertDialog(
+                    onDismissRequest = {
+                        restorePassphrase = ""
+                        showRestorePassphraseDialog = false
+                    },
+                    title = { Text("Restore Encrypted Backup", fontWeight = FontWeight.Bold) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = "Enter the recovery passphrase used when this .dbk backup was exported.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ThornburyMuted
+                            )
+                            OutlinedTextField(
+                                value = restorePassphrase,
+                                onValueChange = { restorePassphrase = it },
+                                label = { Text("Recovery Passphrase") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                if (restorePassphrase.isNotEmpty()) {
+                                    showRestorePassphraseDialog = false
+                                    restoreBackupLauncher.launch(arrayOf("*/*"))
+                                }
+                            },
+                            enabled = restorePassphrase.isNotEmpty(),
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                            Text("Select Backup File")
+                        }
+                    },
+                    dismissButton = {
+                        OutlinedButton(
+                            onClick = {
+                                restorePassphrase = ""
+                                showRestorePassphraseDialog = false
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                            Text("Cancel")
+                        }
+                    }
+                )
+            }
+
+            if (showBackupPassphraseDialog) {
+                AlertDialog(
+                    onDismissRequest = {
+                        backupPassphrase = ""
+                        showBackupPassphraseDialog = false
+                    },
+                    title = { Text("Encrypted Recovery Backup", fontWeight = FontWeight.Bold) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = "Enter a recovery passphrase (PBKDF2 + AES-256-GCM). Keep this passphrase safe; it is required to decrypt the backup.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ThornburyMuted
+                            )
+                            OutlinedTextField(
+                                value = backupPassphrase,
+                                onValueChange = { backupPassphrase = it },
+                                label = { Text("Recovery Passphrase") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                if (backupPassphrase.length >= 6) {
+                                    showBackupPassphraseDialog = false
+                                    createBackupLauncher.launch("dentara-recovery-backup.dbk")
+                                }
+                            },
+                            enabled = backupPassphrase.length >= 6,
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                            Text("Choose Destination")
+                        }
+                    },
+                    dismissButton = {
+                        OutlinedButton(
+                            onClick = {
+                                backupPassphrase = ""
+                                showBackupPassphraseDialog = false
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                            Text("Cancel")
+                        }
+                    }
                 )
             }
         }

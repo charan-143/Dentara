@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.EventNote
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -28,10 +29,12 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.thornburydental.data.Appointment
-import com.example.thornburydental.data.AuthRepository
 import com.example.thornburydental.data.DentalRepository
 import com.example.thornburydental.theme.*
 import com.example.thornburydental.util.calculateAge
@@ -46,10 +49,11 @@ import java.util.Locale
 @Composable
 fun TodayQueueScreen(
     onOpenPatientChart: (String) -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    viewModel: TodayQueueViewModel = viewModel()
 ) {
-    val appointments by DentalRepository.appointments.collectAsState()
-    val currentUser by AuthRepository.currentUser.collectAsState()
+    val appointments by viewModel.appointments.collectAsStateWithLifecycle()
+    val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
 
     var filterMode by remember { mutableStateOf("all") } // "all", "confirmed", "completed", "cancelled"
     var searchQuery by remember { mutableStateOf("") }
@@ -334,13 +338,12 @@ private fun TodayQueueHeader(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = ThornburyCanvas,
-        border = BorderStroke(1.dp, ThornburyHairline),
-        tonalElevation = 1.dp
+        tonalElevation = 0.dp
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 16.dp)
+                .padding(horizontal = 20.dp, vertical = 18.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -349,30 +352,36 @@ private fun TodayQueueHeader(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "$greeting, $clinicianName",
-                        style = MaterialTheme.typography.titleLarge.copy(
+                        text = todayDateLabel.uppercase(),
+                        style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.3).sp
+                            letterSpacing = 1.1.sp
                         ),
-                        color = ThornburyInk
+                        color = ThornburyPrimaryText
                     )
-                    Spacer(modifier = Modifier.height(3.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = todayDateLabel,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = ThornburyMuted
+                        text = "$greeting, $clinicianName",
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.4).sp
+                        ),
+                        color = ThornburyInk,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
-                // Animated Badge
+                Spacer(modifier = Modifier.width(12.dp))
+
+                // Expressive Tonal Queue Summary Pill
                 Surface(
                     shape = RoundedCornerShape(9999.dp),
                     color = ThornburySurfaceSoft,
-                    border = BorderStroke(1.dp, ThornburyHairlineSoft),
-                    tonalElevation = 2.dp
+                    border = BorderStroke(1.dp, ThornburyHairline)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         AnimatedContent(
@@ -384,14 +393,17 @@ private fun TodayQueueHeader(
                         ) { count ->
                             Text(
                                 text = "$count",
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontFeatureSettings = "tnum"
+                                ),
                                 color = ThornburyPrimaryText
                             )
                         }
                         Text(
-                            text = " Remaining • ",
+                            text = " left • ",
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = ThornburyPrimaryText
+                            color = ThornburyMuted
                         )
                         AnimatedContent(
                             targetState = seenCount,
@@ -402,12 +414,15 @@ private fun TodayQueueHeader(
                         ) { count ->
                             Text(
                                 text = "$count",
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontFeatureSettings = "tnum"
+                                ),
                                 color = ThornburySuccess
                             )
                         }
                         Text(
-                            text = " Seen",
+                            text = " seen",
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                             color = ThornburySuccess
                         )
@@ -444,13 +459,15 @@ private fun NextPatientSpotlightCard(
         label = "PulseAlpha"
     )
 
-    ElevatedCard(
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
             .animateContentSize(animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy)),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.elevatedCardColors(containerColor = ThornburySurfaceCard),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 3.dp, pressedElevation = 6.dp)
+        shape = RoundedCornerShape(24.dp),
+        color = ThornburyPrimaryWash,
+        tonalElevation = 2.dp,
+        shadowElevation = 2.dp,
+        border = BorderStroke(1.dp, ThornburyPrimary.copy(alpha = 0.22f))
     ) {
         Column(
             modifier = Modifier
@@ -468,7 +485,7 @@ private fun NextPatientSpotlightCard(
                     color = ThornburyPrimary
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
@@ -491,26 +508,27 @@ private fun NextPatientSpotlightCard(
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = ThornburyCanvas,
+                    shape = RoundedCornerShape(9999.dp),
+                    color = ThornburySurfaceCard,
                     border = BorderStroke(1.dp, ThornburyHairline)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = Icons.Default.Schedule,
                             contentDescription = null,
-                            tint = ThornburyInk,
-                            modifier = Modifier.size(13.dp)
+                            tint = ThornburyPrimary,
+                            modifier = Modifier.size(14.dp)
                         )
                         Spacer(modifier = Modifier.width(5.dp))
                         Text(
                             text = "${formatTimeWithAmPm(nextAppt.time)} • ${nextAppt.durationMin} MIN",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.5.sp
+                                letterSpacing = 0.4.sp,
+                                fontFeatureSettings = "tnum"
                             ),
                             color = ThornburyInk
                         )
@@ -518,50 +536,55 @@ private fun NextPatientSpotlightCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
             // Patient Identity & Meta Row
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(14.dp))
                     .clickable { onOpenPatientChart(nextAppt.patientId) }
-                    .padding(vertical = 2.dp),
+                    .padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
-                    modifier = Modifier.size(44.dp),
+                    modifier = Modifier.size(50.dp),
                     shape = CircleShape,
-                    color = ThornburyPrimaryWash,
-                    border = BorderStroke(1.dp, ThornburyPrimary.copy(alpha = 0.3f))
+                    color = ThornburySurfaceCard,
+                    border = BorderStroke(1.5.dp, ThornburyPrimary.copy(alpha = 0.35f))
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
                             text = nextAppt.patientName.take(2).uppercase(),
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = ThornburyPrimaryText
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(14.dp))
 
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = nextAppt.patientName,
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = ThornburyInk
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            color = ThornburyInk,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "(${calculateAge(nextAppt.patientDob)} yrs)",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = ThornburyMuted
+                            text = "${calculateAge(nextAppt.patientDob)}y",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = ThornburyPrimaryText
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(2.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -569,12 +592,12 @@ private fun NextPatientSpotlightCard(
                     ) {
                         Surface(
                             shape = RoundedCornerShape(6.dp),
-                            color = ThornburySurfaceSoft,
-                            border = BorderStroke(1.dp, ThornburyHairlineSoft)
+                            color = ThornburySurfaceCard,
+                            border = BorderStroke(1.dp, ThornburyHairline)
                         ) {
                             Text(
-                                text = "OP: ${nextAppt.patientOpNo}",
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                text = "OP ${nextAppt.patientOpNo}",
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = FontFamily.Monospace,
                                     fontWeight = FontWeight.SemiBold,
@@ -597,20 +620,22 @@ private fun NextPatientSpotlightCard(
 
             Spacer(modifier = Modifier.height(18.dp))
 
-            // Action Buttons with Material 3 styling
+            // Action Buttons (48dp+ gloved-hand touch targets)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Button(
                     onClick = { onOpenPatientChart(nextAppt.patientId) },
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = ThornburyPrimary,
                         contentColor = ThornburyOnPrimary
                     ),
-                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp, pressedElevation = 4.dp),
-                    modifier = Modifier.weight(1f)
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 1.dp, pressedElevation = 3.dp),
+                    modifier = Modifier
+                        .weight(1.15f)
+                        .heightIn(min = 48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.FolderOpen,
@@ -620,18 +645,20 @@ private fun NextPatientSpotlightCard(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Open Chart",
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
                     )
                 }
 
                 FilledTonalButton(
                     onClick = onMarkSeen,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = ThornburySuccessWash,
+                        containerColor = ThornburySurfaceCard,
                         contentColor = ThornburySuccess
                     ),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.CheckCircle,
@@ -639,10 +666,10 @@ private fun NextPatientSpotlightCard(
                         tint = ThornburySuccess,
                         modifier = Modifier.size(18.dp)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = "Mark Seen",
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
                     )
                 }
             }
@@ -860,7 +887,7 @@ private fun QueueSearchBar(
         value = searchQuery,
         onValueChange = onSearchQueryChange,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(28.dp),
         placeholder = {
             Text(
                 text = "Search patient, OP, procedure...",
@@ -872,7 +899,7 @@ private fun QueueSearchBar(
             Icon(
                 imageVector = Icons.Default.Search,
                 contentDescription = "Search",
-                tint = ThornburyMuted,
+                tint = ThornburyPrimary,
                 modifier = Modifier.size(20.dp)
             )
         },
@@ -884,7 +911,7 @@ private fun QueueSearchBar(
             ) {
                 IconButton(
                     onClick = { onSearchQueryChange("") },
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
@@ -899,10 +926,10 @@ private fun QueueSearchBar(
         colors = OutlinedTextFieldDefaults.colors(
             focusedTextColor = ThornburyInk,
             unfocusedTextColor = ThornburyInk,
-            focusedContainerColor = ThornburyCanvas,
-            unfocusedContainerColor = ThornburyCanvas,
+            focusedContainerColor = ThornburySurfaceCard,
+            unfocusedContainerColor = ThornburySurfaceSoft,
             focusedBorderColor = ThornburyPrimary,
-            unfocusedBorderColor = ThornburyHairline,
+            unfocusedBorderColor = Color.Transparent,
             cursorColor = ThornburyPrimary
         )
     )
@@ -971,7 +998,8 @@ private fun QueueFilterChips(
                     borderColor = ThornburyHairline,
                     selectedBorderColor = ThornburyPrimary
                 ),
-                shape = RoundedCornerShape(20.dp)
+                shape = RoundedCornerShape(9999.dp),
+                modifier = Modifier.heightIn(min = 42.dp)
             )
         }
     }
@@ -991,7 +1019,7 @@ private fun TodayScheduleHeader(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
-                imageVector = Icons.Default.EventNote,
+                imageVector = Icons.AutoMirrored.Filled.EventNote,
                 contentDescription = null,
                 tint = ThornburyPrimaryText,
                 modifier = Modifier.size(20.dp)
@@ -1043,9 +1071,9 @@ private fun AppointmentRowCard(
         modifier = Modifier
             .fillMaxWidth()
             .animateContentSize(animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy)),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (isConfirmed) ThornburySurfaceCard else ThornburyCanvas
+            containerColor = if (isConfirmed) ThornburySurfaceCard else ThornburySurfaceSoft.copy(alpha = 0.7f)
         ),
         border = BorderStroke(
             1.dp,
@@ -1067,26 +1095,27 @@ private fun AppointmentRowCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(9999.dp),
                     color = ThornburySurfaceSoft,
                     border = BorderStroke(1.dp, ThornburyHairline)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = Icons.Default.AccessTime,
                             contentDescription = null,
-                            tint = ThornburyInk,
+                            tint = ThornburyPrimary,
                             modifier = Modifier.size(13.dp)
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Spacer(modifier = Modifier.width(5.dp))
                         Text(
                             text = "${formatTimeWithAmPm(row.time)} • ${row.durationMin} MIN",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.5.sp
+                                letterSpacing = 0.4.sp,
+                                fontFeatureSettings = "tnum"
                             ),
                             color = ThornburyInk
                         )
@@ -1256,7 +1285,7 @@ private fun AppointmentRowCard(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Bottom: Action Buttons
+            // Bottom: Action Buttons (48dp gloved-hand touch targets)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1264,40 +1293,40 @@ private fun AppointmentRowCard(
             ) {
                 OutlinedButton(
                     onClick = { onOpenPatientChart(row.patientId) },
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(1.dp, ThornburyHairline),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = ThornburyInk),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(38.dp)
+                        .heightIn(min = 48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.FolderOpen,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp)
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Chart",
+                        text = "Open Chart",
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
                     )
                 }
 
                 if (isConfirmed) {
                     FilledTonalButton(
                         onClick = { DentalRepository.updateAppointmentStatus(row.id, "completed") },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.filledTonalButtonColors(
                             containerColor = ThornburySuccessWash,
                             contentColor = ThornburySuccess
                         ),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .height(38.dp)
+                            .heightIn(min = 48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Check,
@@ -1305,39 +1334,29 @@ private fun AppointmentRowCard(
                             tint = ThornburySuccess,
                             modifier = Modifier.size(16.dp)
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "Mark Seen",
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
                         )
                     }
 
-                    OutlinedButton(
+                    FilledTonalIconButton(
                         onClick = { onCancelClick(row) },
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, ThornburyError.copy(alpha = 0.4f)),
-                        colors = ButtonDefaults.outlinedButtonColors(
+                        shape = RoundedCornerShape(12.dp),
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = ThornburyErrorWash,
                             contentColor = ThornburyError
                         ),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(38.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = null,
+                            contentDescription = "Cancel appointment",
                             tint = ThornburyError,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "Cancel",
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
@@ -1409,6 +1428,55 @@ private fun EmptyQueueCard(
                 color = ThornburyMuted,
                 textAlign = TextAlign.Center
             )
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 412, heightDp = 915)
+@Composable
+private fun TodayQueueSpotlightPreview() {
+    ThornburyDentalTheme {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(ThornburyCanvas)
+        ) {
+            TodayQueueHeader(
+                greeting = "Good morning",
+                clinicianName = "Dr. Sharma",
+                todayDateLabel = "Thursday, 26 November",
+                remainingCount = 4,
+                seenCount = 3
+            )
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                NextPatientSpotlightCard(
+                    nextAppt = Appointment(
+                        id = "prev-1",
+                        patientId = "pat-1",
+                        patientName = "Aarav Patel",
+                        patientDob = "1988-05-14",
+                        patientOpNo = "OP-2048",
+                        clinicianId = "doc-1",
+                        clinicianName = "Dr. Sharma",
+                        date = "2026-11-26",
+                        time = "10:30",
+                        durationMin = 45,
+                        procedure = "Root Canal Therapy (#46)",
+                        status = "confirmed"
+                    ),
+                    onOpenPatientChart = {},
+                    onMarkSeen = {}
+                )
+                TodayStatsCard(
+                    confirmedCount = 4,
+                    completedCount = 3,
+                    cancelledCount = 1,
+                    totalCount = 8
+                )
+            }
         }
     }
 }

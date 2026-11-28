@@ -1,0 +1,88 @@
+{
+  "name": "Practix Surgical Precision",
+  "version": "1.0.0",
+  "colors": {
+    "canvas": {
+      "bg": "#F8FAFC",
+      "surface": "#FFFFFF",
+      "surfaceSubtle": "#F1F5F9"
+    },
+    "borders": {
+      "default": "#E2E8F0",
+      "strong": "#CBD5E1",
+      "subtle": "rgba(226, 232, 240, 0.8)"
+    },
+    "text": {
+      "primary": "#0F172A",
+      "muted": "#64748B",
+      "soft": "#94A3B8"
+    },
+    "primary": {
+      "default": "#0284C7",
+      "hover": "#0369A1",
+      "subtle": "#E0F2FE",
+      "glow": "rgba(2, 132, 199, 0.25)"
+    },
+    "danger": {
+      "default": "#DC2626",
+      "subtle": "#FEF2F2",
+      "border": "#FECACA",
+      "text": "#991B1B"
+    },
+    "warning": {
+      "default": "#D97706",
+      "subtle": "#FEF3C7"
+    },
+    "success": {
+      "default": "#16A34A",
+      "subtle": "#DCFCE7"
+    },
+    "clinicalConditions": {
+      "caries": "#DC2626",
+      "composite": "#2563EB",
+      "crown": "#7C3AED",
+      "watch": "#D97706",
+      "missing": "#E2E8F0"
+    }
+  },
+  "typography": {
+    "fontFamily": "-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif",
+    "monoFontFamily": "'JetBrains Mono', 'SF Mono', monospace",
+    "fontSize": {
+      "xs": "11px",
+      "sm": "12px",
+      "base": "13px",
+      "md": "14px",
+      "lg": "16px",
+      "xl": "18px"
+    },
+    "fontWeight": {
+      "regular": 400,
+      "semibold": 600,
+      "bold": 700,
+      "extrabold": 800,
+      "black": 900
+    }
+  },
+  "spacing": {
+    "xs": "4px",
+    "sm": "8px",
+    "md": "12px",
+    "lg": "16px",
+    "xl": "20px",
+    "2xl": "24px"
+  },
+  "radii": {
+    "xs": "4px",
+    "sm": "8px",
+    "md": "10px",
+    "lg": "14px",
+    "xl": "20px",
+    "pill": "9999px"
+  },
+  "touchTargets": {
+    "minimum": "48dp",
+    "recommended": "56dp",
+    "primaryCTA": "52dp"
+  }
+}
