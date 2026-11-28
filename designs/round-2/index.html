@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Practix Redesign — Phase 3 · Round 2 Variations Comparator</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0F172A;
+      color: #F8FAFC;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: #1E293B;
+      border-bottom: 1px solid #334155;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .title-group h1 {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      color: #FFFFFF;
+    }
+    .title-group p {
+      font-size: 13px;
+      color: #94A3B8;
+      margin-top: 2px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+    }
+    .view-btn {
+      background: #334155;
+      border: 1px solid #475569;
+      color: #CBD5E1;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .view-btn.active {
+      background: #0284C7;
+      color: white;
+      border-color: #38BDF8;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
+    }
+
+    .viewport {
+      flex: 1;
+      padding: 24px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      overflow-x: auto;
+    }
+
+    iframe {
+      width: 1280px;
+      height: 800px;
+      border: none;
+      border-radius: 18px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.6);
+      background: #FFFFFF;
+      transition: all 0.2s ease;
+    }
+
+    .cards-overview {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      width: 100%;
+      max-width: 1320px;
+      margin-bottom: 24px;
+    }
+
+    .info-card {
+      background: #1E293B;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 16px 20px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .info-card:hover {
+      border-color: #0284C7;
+      transform: translateY(-2px);
+    }
+    .info-card.selected {
+      border-color: #38BDF8;
+      background: #172554;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.2);
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+    .badge-v1 { background: #FEF2F2; color: #DC2626; }
+    .badge-v2 { background: #E0F2FE; color: #0284C7; }
+    .badge-v3 { background: #DCFCE7; color: #16A34A; }
+
+    .info-card h3 {
+      font-size: 16px;
+      font-weight: 700;
+      color: #FFFFFF;
+      margin-bottom: 6px;
+    }
+    .info-card p {
+      font-size: 13px;
+      color: #94A3B8;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="title-group">
+      <h1>Practix Redesign · Phase 3: Round 2 Variations</h1>
+      <p>Pushing Hierarchy, Signature Interaction, and Obsessive Craft inside Direction A (Surgical Precision)</p>
+    </div>
+
+    <div class="controls">
+      <button class="view-btn active" onclick="switchFrame('var-1-hierarchy.html', 0)">Var 1: Focused Hierarchy</button>
+      <button class="view-btn" onclick="switchFrame('var-2-signature.html', 1)">Var 2: Signature Radial Compass</button>
+      <button class="view-btn" onclick="switchFrame('var-3-craft.html', 2)">Var 3: Obsessive Craft</button>
+    </div>
+  </header>
+
+  <div class="viewport" style="flex-direction: column; align-items: center;">
+    <div class="cards-overview">
+      <div class="info-card selected" onclick="switchFrame('var-1-hierarchy.html', 0)">
+        <span class="badge badge-v1">Variation 1 · Hierarchy</span>
+        <h3>Focused Hierarchy</h3>
+        <p><strong>Pushed:</strong> Critical allergy telemetry strip across the top, elevated active tooth quadrant, focal objective findings, and a high-contrast sign-off anchor.<br><strong>Best for:</strong> Zero-confusion clinical focus &amp; patient safety.</p>
+      </div>
+
+      <div class="info-card" onclick="switchFrame('var-2-signature.html', 1)">
+        <span class="badge badge-v2">Variation 2 · Signature</span>
+        <h3>Signature Radial Compass</h3>
+        <p><strong>Pushed:</strong> Floating 5-petal radial surface selector directly over the tapped tooth + interactive audio scrubber in the SOAP note to replay findings.<br><strong>Best for:</strong> 1-tap gloved speed &amp; audio transcription verification.</p>
+      </div>
+
+      <div class="info-card" onclick="switchFrame('var-3-craft.html', 2)">
+        <span class="badge badge-v3">Variation 3 · Craft</span>
+        <h3>Obsessive Surgical Craft</h3>
+        <p><strong>Pushed:</strong> Sub-pixel hairline spacing, bespoke tabular figures, anatomically proportioned crown profiles, and refined micro-typography.<br><strong>Best for:</strong> Premium high-density clinical beauty &amp; instrument-grade polish.</p>
+      </div>
+    </div>
+
+    <iframe id="previewFrame" src="var-1-hierarchy.html"></iframe>
+  </div>
+
+  <script>
+    function switchFrame(url, index) {
+      document.getElementById('previewFrame').src = url;
+      document.querySelectorAll('.view-btn').forEach((btn, i) => {
+        btn.classList.toggle('active', i === index);
+      });
+      document.querySelectorAll('.info-card').forEach((card, i) => {
+        card.classList.toggle('selected', i === index);
+      });
+    }
+  </script>
+</body>
+</html>

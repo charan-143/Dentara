@@ -42,6 +42,7 @@ import com.example.thornburydental.util.todayIsoDate
 fun BookAppointmentDialog(
     patient: Patient,
     initialDate: String = todayIsoDate(),
+    existingAppointments: List<com.example.thornburydental.data.Appointment> = emptyList(),
     onDismiss: () -> Unit,
     onSave: (
         procedure: String,
@@ -76,14 +77,26 @@ fun BookAppointmentDialog(
     var durationMin by remember { mutableIntStateOf(30) }
     var reminderEnabled by remember { mutableStateOf(true) }
     var reminderLeadTimeMin by remember { mutableIntStateOf(defaultLeadMin) }
+    var allowConflict by remember(date, time, durationMin, existingAppointments) { mutableStateOf(false) }
 
     val isDateValid = remember(date) {
         Regex("""^\d{4}-\d{2}-\d{2}$|^\d{2}/\d{2}/\d{4}$""").matches(date.trim())
     }
 
     val isTimeValid = remember(time) {
-        Regex("^\\d{1,2}:\\d{2}\\s*(AM|PM)$", RegexOption.IGNORE_CASE).matches(time.trim())
+        val value = time.trim()
+        val parts = value.replace(Regex("\\s*(AM|PM)$", RegexOption.IGNORE_CASE), "").split(":")
+        Regex("^\\d{1,2}:\\d{2}\\s*(AM|PM)$", RegexOption.IGNORE_CASE).matches(value) &&
+            ((parts.getOrNull(0)?.toIntOrNull() ?: 0) in 1..12) && ((parts.getOrNull(1)?.toIntOrNull() ?: 60) in 0..59)
     }
+    val hasConflict = isDateValid && isTimeValid && DentalRepository.hasAppointmentConflict(
+        date = date,
+        time = time,
+        durationMin = durationMin,
+        room = "Surgery 1",
+        clinicianId = attendingClinician.id,
+        others = existingAppointments
+    )
 
     val quickProcedures = listOf(
         "Follow-up Review",
@@ -130,6 +143,7 @@ fun BookAppointmentDialog(
                 .adaptiveDialogWidth(600.dp)
                 .fillMaxWidth(0.95f)
                 .wrapContentHeight()
+                .imePadding()
                 .padding(vertical = 16.dp),
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = ThornburyCanvas),
@@ -183,6 +197,19 @@ fun BookAppointmentDialog(
                 }
 
                 HorizontalDivider(color = ThornburyHairlineSoft)
+
+                if (hasConflict) {
+                    Surface(
+                        color = ThornburyErrorWash,
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, ThornburyError.copy(alpha = 0.35f))
+                    ) {
+                        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.WarningAmber, contentDescription = null, tint = ThornburyError)
+                            Text("This clinician or chair already has a confirmed visit during that time. Review the overlap before booking.", color = ThornburyError, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
 
                 // 1. Scheduled Procedure Section
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -512,6 +539,10 @@ fun BookAppointmentDialog(
                     Button(
                         onClick = {
                             if (procedure.isNotBlank() && isDateValid && isTimeValid) {
+                                if (hasConflict && !allowConflict) {
+                                    allowConflict = true
+                                    return@Button
+                                }
                                 onSave(
                                     procedure.trim(),
                                     attendingClinician.id,
@@ -542,7 +573,7 @@ fun BookAppointmentDialog(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Schedule Visit",
+                            text = if (hasConflict && !allowConflict) "Review overlap" else "Schedule Visit",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
                         )
                     }

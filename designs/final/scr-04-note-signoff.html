@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Practix — SCR-04: Note Verification &amp; Sign-Off</title>
+  <style>
+    :root {
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --text: #0F172A;
+      --text-muted: #64748B;
+      --primary: #0284C7;
+      --primary-hover: #0369A1;
+      --primary-subtle: #E0F2FE;
+      --success: #16A34A;
+      --success-subtle: #DCFCE7;
+      --font: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      --mono: "JetBrains Mono", "SF Mono", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      font-family: var(--font);
+      background-color: #E2E8F0;
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .tablet-frame {
+      width: 1280px;
+      height: 800px;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(8px);
+      border-radius: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+    }
+
+    .sign-dialog {
+      width: 820px;
+      max-height: 720px;
+      background: #FFFFFF;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      box-shadow: 0 30px 80px rgba(15, 23, 42, 0.35);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .dialog-header {
+      height: 64px;
+      background: #FAFAFA;
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .header-info h2 {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .header-info p {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .dialog-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      background: #F8FAFC;
+    }
+
+    .legal-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+    }
+    .legal-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--primary);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .legal-text {
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--text);
+    }
+
+    .audit-seal-box {
+      background: #F0FDF4;
+      border: 1.5px solid #BBF7D0;
+      border-radius: 12px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .seal-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .seal-icon {
+      font-size: 24px;
+    }
+    .seal-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #166534;
+    }
+    .seal-hash {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: #15803D;
+    }
+
+    .dialog-footer {
+      height: 76px;
+      background: #FFFFFF;
+      border-top: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .btn-cancel {
+      background: transparent;
+      border: 1px solid var(--border);
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .btn-sign-now {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 14px 32px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="tablet-frame">
+    <div class="sign-dialog">
+      <div class="dialog-header">
+        <div class="header-info">
+          <h2>Verify &amp; Seal Clinical Record</h2>
+          <p>Eleanor Vance (34 F) · Operatory 1 · 22 Nov 2026, 09:42 AM</p>
+        </div>
+        <span style="font-family:var(--mono); font-size:11px; background:#DCFCE7; color:#15803D; padding:4px 10px; border-radius:6px; font-weight:700;">ASSISTANT VERIFIED</span>
+      </div>
+
+      <div class="dialog-body">
+        <div class="legal-card">
+          <div class="legal-tag">[S] Subjective Chief Complaint</div>
+          <p class="legal-text">
+            Patient presents for routine examination. Reports mild, non-lingering sensitivity to cold liquids on upper right quadrant for 2 weeks. Negative for nocturnal pain, spontaneous throbbing, or swelling.
+          </p>
+        </div>
+
+        <div class="legal-card">
+          <div class="legal-tag">[O] Objective Diagnostic Findings</div>
+          <p class="legal-text">
+            • <strong>Tooth 16:</strong> Visual &amp; explorer examination confirms active coronal caries on Distal-Occlusal (DO) surfaces. Cold test (Endo-Ice) positive, resolves in &lt;2 sec.<br>
+            • <strong>Tooth 26:</strong> Existing Occlusal composite intact, margins sealed.<br>
+            • <strong>Tooth 18 &amp; 36:</strong> Congenitally missing / non-present.<br>
+            • <strong>Periodontium:</strong> Generalized probing depths 2–3mm, no active bleeding on probing.
+          </p>
+        </div>
+
+        <div class="legal-card">
+          <div class="legal-tag">[A] Clinical Assessment &amp; Diagnosis</div>
+          <p class="legal-text">
+            1. Moderate coronal caries, tooth 16 (DO) with reversible pulpitis.<br>
+            2. Healthy periodontium on an intact periodontium baseline.
+          </p>
+        </div>
+
+        <div class="legal-card">
+          <div class="legal-tag">[P] Procedural Plan &amp; Execution</div>
+          <p class="legal-text">
+            Class II direct resin composite restoration on tooth 16 (DO). Local anesthesia: 1.7 mL Septocaine (Articaine 4% with 1:100,000 epinephrine) via infiltration. Isolation: Isolite. Caries excavated with slow-speed round bur; selective etch, universal bonding agent, incremental composite placement (Filtek Supreme A2). Occlusion verified with articulating paper and polished.<br>
+            <em>Patient reminded of Penicillin contraindications for any future dental treatment.</em>
+          </p>
+        </div>
+
+        <div class="audit-seal-box">
+          <div class="seal-left">
+            <span class="seal-icon">🔒</span>
+            <div>
+              <div class="seal-title">SQLCipher Hardware-Backed Cryptographic Seal Ready</div>
+              <div class="seal-hash">SHA-256: 8F2A90D1-7B3E4F92-C15E8804-A9D61492</div>
+            </div>
+          </div>
+          <span style="font-family:var(--mono); font-size:12px; font-weight:800; color:#166534;">AES-256</span>
+        </div>
+      </div>
+
+      <div class="dialog-footer">
+        <button class="btn-cancel" onclick="window.location.href='scr-01-chairside-cockpit.html'">Cancel &amp; Edit</button>
+        <button class="btn-sign-now" onclick="alert('Record successfully signed and encrypted! Returning to Daily Queue for next patient...'); window.location.href='scr-02-daily-queue.html';">
+          <span>Authorize &amp; Commit Record</span>
+          <span>✍️</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

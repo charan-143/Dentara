@@ -2,6 +2,8 @@ package com.example.thornburydental.ui.onboarding
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -233,13 +235,37 @@ fun OnboardingWizardScreen(
                     targetState = currentStep,
                     transitionSpec = {
                         if (targetState > initialState) {
-                            (slideInHorizontally { width -> width } + fadeIn()).togetherWith(
-                                slideOutHorizontally { width -> -width } + fadeOut()
-                            )
+                            (slideInHorizontally(
+                                initialOffsetX = { width -> width },
+                                animationSpec = tween(280, easing = FastOutSlowInEasing)
+                            ) + fadeIn(
+                                animationSpec = tween(240, easing = FastOutSlowInEasing)
+                            )).togetherWith(
+                                slideOutHorizontally(
+                                    targetOffsetX = { width -> -width / 3 },
+                                    animationSpec = tween(280, easing = FastOutSlowInEasing)
+                                ) + fadeOut(
+                                    animationSpec = tween(200, easing = FastOutSlowInEasing)
+                                )
+                            ).apply {
+                                targetContentZIndex = 1f
+                            }
                         } else {
-                            (slideInHorizontally { width -> -width } + fadeIn()).togetherWith(
-                                slideOutHorizontally { width -> width } + fadeOut()
-                            )
+                            (slideInHorizontally(
+                                initialOffsetX = { width -> -width / 3 },
+                                animationSpec = tween(280, easing = FastOutSlowInEasing)
+                            ) + fadeIn(
+                                animationSpec = tween(240, easing = FastOutSlowInEasing)
+                            )).togetherWith(
+                                slideOutHorizontally(
+                                    targetOffsetX = { width -> width },
+                                    animationSpec = tween(280, easing = FastOutSlowInEasing)
+                                ) + fadeOut(
+                                    animationSpec = tween(200, easing = FastOutSlowInEasing)
+                                )
+                            ).apply {
+                                targetContentZIndex = -1f
+                            }
                         }
                     },
                     label = "MinimalClinicianWizardTransition"

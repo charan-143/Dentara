@@ -218,13 +218,13 @@ fun SignInScreen(
                         )
                         IconButton(
                             onClick = { errorMessage = null },
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Close,
                                 contentDescription = "Dismiss error",
                                 tint = ThornburyError,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
@@ -234,7 +234,7 @@ fun SignInScreen(
             // --- Form Inputs Card ---
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(24.dp),
                 color = ThornburySurfaceSoft,
                 border = BorderStroke(1.dp, ThornburyHairline)
             ) {

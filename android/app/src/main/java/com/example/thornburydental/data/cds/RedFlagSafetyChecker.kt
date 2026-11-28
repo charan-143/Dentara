@@ -132,6 +132,20 @@ object RedFlagSafetyChecker {
             reasons.add("Medication review context incomplete: renal function and/or pregnancy status not documented")
             actions.add("Resolve missing medication safety context and check current medications, interactions, and medical history before prescribing")
         }
+
+        val pregnancyStatus = query.vitalsContext.pregnancyStatus?.lowercase(Locale.ROOT).orEmpty()
+        if (pregnancyStatus.contains("pregnant") || pregnancyStatus.contains("trimester")) {
+            reasons.add("Pregnancy Safety Precaution: Verify pregnancy-safe analgesic, antibiotic, and anesthetic selection")
+            actions.add("Avoid NSAIDs (especially in third trimester) and tetracyclines/doxycycline; confirm obstetric-safe regimen with clinician")
+        }
+
+        val renalSummary = query.vitalsContext.renalFunctionSummary?.lowercase(Locale.ROOT).orEmpty()
+        if (renalSummary.contains("ckd") || renalSummary.contains("renal impairment") ||
+            renalSummary.contains("dialysis") || renalSummary.contains("egfr <")
+        ) {
+            reasons.add("Renal Impairment Precaution: Dose adjustment and nephrotoxic drug avoidance required")
+            actions.add("Avoid NSAIDs and adjust renally cleared antimicrobials based on current eGFR/CrCl before prescribing")
+        }
         if (patientConditions.any { it.contains("bisphosphonate") || it.contains("mronj") || it.contains("denosumab") }) {
             if (combinedAssertedText.contains("extraction") || combinedAssertedText.contains("exposed bone") || combinedAssertedText.contains("pain")) {
                 reasons.add("MRONJ Risk: Patient on antiresorptive / bisphosphonate therapy")

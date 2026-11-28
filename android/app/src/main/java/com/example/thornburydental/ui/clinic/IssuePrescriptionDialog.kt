@@ -103,6 +103,7 @@ fun IssuePrescriptionDialog(
                 .adaptiveDialogWidth(680.dp)
                 .fillMaxWidth(0.95f)
                 .fillMaxHeight(0.92f)
+                .imePadding()
                 .padding(vertical = 12.dp),
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = ThornburyCanvas),

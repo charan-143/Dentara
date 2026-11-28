@@ -161,7 +161,32 @@ export async function PUT(request: Request) {
     }
 
     const body = await request.json();
-    const { id, appointmentId, status } = body || {};
+    const updates = body?.updates;
+    if (Array.isArray(updates)) {
+      if (
+        updates.length !== 2 ||
+        updates.some((update) => !update || typeof update.id !== "string" || !update.id || typeof update.startsAt !== "string") ||
+        updates[0].id === updates[1].id
+      ) {
+        return NextResponse.json({ status: "error", message: "Exactly two distinct appointment updates are required." }, { status: 400 });
+      }
+      const starts = updates.map((update) => new Date(update.startsAt));
+      if (starts.some((value) => !Number.isFinite(value.getTime()))) {
+        return NextResponse.json({ status: "error", message: "Appointment start time is invalid." }, { status: 400 });
+      }
+      const sql = db();
+      const ids = [updates[0].id, updates[1].id];
+      const existing = (await sql.query("SELECT id FROM appointments WHERE id = $1 OR id = $2", ids)) as Array<{ id: string }>;
+      if (existing.length !== 2) {
+        return NextResponse.json({ status: "error", message: "One or more appointment records were not found." }, { status: 404 });
+      }
+      await sql.query(
+        "UPDATE appointments SET starts_at = CASE id WHEN $1 THEN $2 WHEN $3 THEN $4 END WHERE id = $1 OR id = $3",
+        [ids[0], starts[0].toISOString(), ids[1], starts[1].toISOString()]
+      );
+      return NextResponse.json({ status: "success" });
+    }
+    const { id, appointmentId, status, starts_at: startsAtSnake, startsAt } = body || {};
     const targetId = id || appointmentId;
 
     if (!targetId || typeof targetId !== "string") {
@@ -172,7 +197,7 @@ export async function PUT(request: Request) {
     }
 
     const validStatuses = ["confirmed", "completed", "cancelled"];
-    if (!status || !validStatuses.includes(status)) {
+    if (status !== undefined && !validStatuses.includes(status)) {
       return NextResponse.json(
         {
           status: "error",
@@ -182,11 +207,33 @@ export async function PUT(request: Request) {
       );
     }
 
+    const requestedStart = startsAtSnake || startsAt;
+    if (status === undefined && requestedStart === undefined) {
+      return NextResponse.json(
+        { status: "error", message: "Provide a status or appointment start time." },
+        { status: 400 }
+      );
+    }
+    let normalizedStart: string | undefined;
+    if (requestedStart !== undefined) {
+      const parsedStart = new Date(requestedStart);
+      if (!Number.isFinite(parsedStart.getTime())) {
+        return NextResponse.json({ status: "error", message: "Appointment start time is invalid." }, { status: 400 });
+      }
+      normalizedStart = parsedStart.toISOString();
+    }
+
     const sql = db();
-    await sql.query(
-      "UPDATE appointments SET status = $1 WHERE id = $2",
-      [status, targetId]
-    );
+    const existing = (await sql.query("SELECT id FROM appointments WHERE id = $1", [targetId])) as Array<{ id: string }>;
+    if (existing.length === 0) {
+      return NextResponse.json({ status: "error", message: "Appointment record not found." }, { status: 404 });
+    }
+    if (status !== undefined) {
+      await sql.query("UPDATE appointments SET status = $1 WHERE id = $2", [status, targetId]);
+    }
+    if (normalizedStart !== undefined) {
+      await sql.query("UPDATE appointments SET starts_at = $1 WHERE id = $2", [normalizedStart, targetId]);
+    }
 
     const updated = (await sql.query(
       `SELECT 

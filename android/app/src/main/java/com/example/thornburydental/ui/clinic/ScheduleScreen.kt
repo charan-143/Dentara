@@ -1,10 +1,19 @@
 package com.example.thornburydental.ui.clinic
 
+import android.app.AlarmManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.app.NotificationManagerCompat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,6 +26,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,6 +40,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.thornburydental.data.Appointment
 import com.example.thornburydental.data.DentalRepository
 import com.example.thornburydental.data.Patient
@@ -47,10 +62,11 @@ import com.example.thornburydental.util.weekDatesContaining
 fun ScheduleScreen(
     onOpenPatientChart: (String) -> Unit = {},
     onNavigateToRegisterPatient: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    viewModel: ScheduleViewModel = viewModel()
 ) {
-    val appointments by DentalRepository.appointments.collectAsState()
-    val patients by DentalRepository.patients.collectAsState()
+    val appointments by viewModel.appointments.collectAsStateWithLifecycle()
+    val patients by viewModel.patients.collectAsStateWithLifecycle()
 
     var selectedDate by remember { mutableStateOf(todayIsoDate()) }
     var statusFilter by remember { mutableStateOf("all") }
@@ -58,6 +74,13 @@ fun ScheduleScreen(
     var showSelectPatientDialog by remember { mutableStateOf(false) }
     var bookingTargetPatient by remember { mutableStateOf<Patient?>(null) }
     var appointmentToCancel by remember { mutableStateOf<Appointment?>(null) }
+    val appointmentBounds = remember { mutableStateMapOf<String, Rect>() }
+    var scheduleConflictMessage by remember { mutableStateOf<String?>(null) }
+
+    fun swapSlots(draggedId: String, targetId: String) {
+        scheduleConflictMessage = if (DentalRepository.swapAppointmentTimes(draggedId, targetId)) null
+        else "These visits cannot exchange slots. Check that both are confirmed and the new times do not overlap another visit."
+    }
 
     val dayAppointments = remember(appointments, selectedDate) {
         appointments.filter { it.date == selectedDate }
@@ -118,7 +141,7 @@ fun ScheduleScreen(
                         )
                         Spacer(modifier = Modifier.height(3.dp))
                         Text(
-                            text = "Manage chair allocations and book surgical visits",
+                        text = "Manage chair allocations. Long-press and drag a confirmed visit onto another to exchange times.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = ThornburyMuted
                         )
@@ -128,13 +151,14 @@ fun ScheduleScreen(
 
                     Button(
                         onClick = { showSelectPatientDialog = true },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = ThornburyPrimary,
-                            contentColor = Color.White
+                            contentColor = ThornburyOnPrimary
                         ),
-                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp, pressedElevation = 4.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 1.dp, pressedElevation = 3.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                        modifier = Modifier.heightIn(min = 48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Add,
@@ -144,8 +168,100 @@ fun ScheduleScreen(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "Book Visit",
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
                         )
+                    }
+                }
+            }
+        }
+
+        scheduleConflictMessage?.let { message ->
+            Surface(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                color = ThornburyErrorWash,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, ThornburyError.copy(alpha = 0.35f))
+            ) {
+                Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.WarningAmber, contentDescription = null, tint = ThornburyError, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(message, modifier = Modifier.weight(1f), color = ThornburyError, style = MaterialTheme.typography.bodySmall)
+                    IconButton(onClick = { scheduleConflictMessage = null }, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Default.Close, contentDescription = "Dismiss", tint = ThornburyError)
+                    }
+                }
+            }
+        }
+
+        val context = LocalContext.current
+        val notificationsEnabled = remember { NotificationManagerCompat.from(context).areNotificationsEnabled() }
+        val exactAlarmsAllowed = remember {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+                am?.canScheduleExactAlarms() ?: true
+            } else {
+                true
+            }
+        }
+        var alarmBannerDismissed by remember { mutableStateOf(false) }
+
+        if (!alarmBannerDismissed && (!notificationsEnabled || !exactAlarmsAllowed)) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 6.dp),
+                color = ThornburyWarningWash,
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, ThornburyWarning.copy(alpha = 0.35f))
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.NotificationsOff,
+                        contentDescription = null,
+                        tint = ThornburyWarning,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        text = if (!notificationsEnabled) {
+                            "Appointment notifications are disabled. Enable them to receive chairside alerts."
+                        } else {
+                            "Exact alarm permission is off; scheduled visit reminders may be delayed."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ThornburyInk,
+                        modifier = Modifier.weight(1f)
+                    )
+                    FilledTonalButton(
+                        onClick = {
+                            val intent = if (!exactAlarmsAllowed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                                    data = Uri.parse("package:${context.packageName}")
+                                }
+                            } else {
+                                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                }
+                            }
+                            runCatching { context.startActivity(intent) }
+                        },
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = ThornburySurfaceCard,
+                            contentColor = ThornburyWarning
+                        ),
+                        modifier = Modifier.heightIn(min = 42.dp)
+                    ) {
+                        Text("Enable", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
+                    }
+                    IconButton(
+                        onClick = { alarmBannerDismissed = true },
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Icon(Icons.Default.Close, contentDescription = "Dismiss", tint = ThornburyMuted, modifier = Modifier.size(18.dp))
                     }
                 }
             }
@@ -235,6 +351,7 @@ fun ScheduleScreen(
                             modifier = Modifier
                                 .animateItem()
                                 .padding(horizontal = 20.dp, vertical = 5.dp)
+                                .dragAppointmentToSwap(appt.id, appointmentBounds, ::swapSlots)
                         ) {
                             ScheduleAppointmentCard(
                                 appt = appt,
@@ -404,7 +521,7 @@ fun ScheduleScreen(
                             contentPadding = PaddingValues(bottom = 24.dp)
                         ) {
                             items(filteredAppointments, key = { it.id }) { appt ->
-                                Box(modifier = Modifier.animateItem()) {
+                                Box(modifier = Modifier.animateItem().dragAppointmentToSwap(appt.id, appointmentBounds, ::swapSlots)) {
                                     ScheduleAppointmentCard(
                                         appt = appt,
                                         onOpenPatientChart = onOpenPatientChart,
@@ -562,6 +679,7 @@ fun ScheduleScreen(
         BookAppointmentDialog(
             patient = bookingTargetPatient!!,
             initialDate = selectedDate,
+            existingAppointments = appointments,
             onDismiss = { bookingTargetPatient = null },
             onSave = { proc, clinId, clinName, date, time, dur, room, reminderEnabled, reminderLeadMin ->
                 DentalRepository.bookAppointment(
@@ -660,7 +778,7 @@ private fun ScheduleSearchField(
             Icon(
                 imageVector = Icons.Default.Search,
                 contentDescription = "Search",
-                tint = ThornburyMuted,
+                tint = ThornburyPrimary,
                 modifier = Modifier.size(20.dp)
             )
         },
@@ -670,7 +788,10 @@ private fun ScheduleSearchField(
                 enter = fadeIn() + scaleIn(),
                 exit = fadeOut() + scaleOut()
             ) {
-                IconButton(onClick = { onSearchQueryChange("") }) {
+                IconButton(
+                    onClick = { onSearchQueryChange("") },
+                    modifier = Modifier.size(48.dp)
+                ) {
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Clear",
@@ -681,12 +802,14 @@ private fun ScheduleSearchField(
             }
         },
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(28.dp),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = ThornburyCanvas,
-            unfocusedContainerColor = ThornburyCanvas,
+            focusedTextColor = ThornburyInk,
+            unfocusedTextColor = ThornburyInk,
+            focusedContainerColor = ThornburySurfaceCard,
+            unfocusedContainerColor = ThornburySurfaceSoft,
             focusedBorderColor = ThornburyPrimary,
-            unfocusedBorderColor = ThornburyHairline,
+            unfocusedBorderColor = Color.Transparent,
             cursorColor = ThornburyPrimary
         ),
         singleLine = true
@@ -739,7 +862,8 @@ private fun ScheduleStatusFilterRow(
                         )
                     }
                 } else null,
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(9999.dp),
+                modifier = Modifier.heightIn(min = 42.dp),
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = ThornburyPrimary,
                     selectedLabelColor = ThornburyOnPrimary,
@@ -864,6 +988,13 @@ private fun ScheduleAppointmentCard(
                         }
                     }
                 }
+
+                Icon(
+                    imageVector = Icons.Default.DragHandle,
+                    contentDescription = if (isConfirmed) "Drag to exchange appointment time" else "Only confirmed visits can be moved",
+                    tint = if (isConfirmed) ThornburyMuted else ThornburyHairline,
+                    modifier = Modifier.size(20.dp)
+                )
             }
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -971,80 +1102,70 @@ private fun ScheduleAppointmentCard(
             ) {
                 OutlinedButton(
                     onClick = { onOpenPatientChart(appt.patientId) },
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(1.dp, ThornburyHairline),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = ThornburyInk),
-                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(38.dp)
+                        .heightIn(min = 48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.FolderOpen,
                         contentDescription = null,
-                        modifier = Modifier.size(15.dp)
+                        modifier = Modifier.size(16.dp)
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Chart",
+                        text = "Open Chart",
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
                     )
                 }
 
                 if (isConfirmed) {
                     FilledTonalButton(
                         onClick = { DentalRepository.updateAppointmentStatus(appt.id, "completed") },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.filledTonalButtonColors(
                             containerColor = ThornburySuccessWash,
                             contentColor = ThornburySuccess
                         ),
-                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .height(38.dp)
+                            .heightIn(min = 48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Check,
                             contentDescription = null,
                             tint = ThornburySuccess,
-                            modifier = Modifier.size(15.dp)
+                            modifier = Modifier.size(16.dp)
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "Mark Seen",
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
                         )
                     }
 
-                    OutlinedButton(
+                    FilledTonalIconButton(
                         onClick = { onCancelClick(appt) },
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, ThornburyError.copy(alpha = 0.4f)),
-                        colors = ButtonDefaults.outlinedButtonColors(
+                        shape = RoundedCornerShape(12.dp),
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = ThornburyErrorWash,
                             contentColor = ThornburyError
                         ),
-                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(38.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = null,
+                            contentDescription = "Cancel appointment",
                             tint = ThornburyError,
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "Cancel",
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
@@ -1052,6 +1173,28 @@ private fun ScheduleAppointmentCard(
         }
     }
 }
+
+private fun Modifier.dragAppointmentToSwap(
+    appointmentId: String,
+    positions: MutableMap<String, Rect>,
+    onDrop: (String, String) -> Unit
+): Modifier = onGloballyPositioned { positions[appointmentId] = it.boundsInRoot() }
+    .pointerInput(appointmentId) {
+        var dragOffsetY = 0f
+        detectDragGesturesAfterLongPress(
+            onDragStart = { dragOffsetY = 0f },
+            onDragEnd = {
+                val source = positions[appointmentId] ?: return@detectDragGesturesAfterLongPress
+                val dropY = source.center.y + dragOffsetY
+                positions.entries.firstOrNull { (id, rect) -> id != appointmentId && dropY in rect.top..rect.bottom }
+                    ?.key?.let { onDrop(appointmentId, it) }
+            },
+            onDrag = { change, amount ->
+                dragOffsetY += amount.y
+                change.consume()
+            }
+        )
+    }
 
 @Composable
 private fun ScheduleEmptyCard(

@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Practix — Direction C: Dark Cockpit</title>
+  <style>
+    :root {
+      --bg: #07090E;
+      --surface: #0E131F;
+      --surface-elevated: #151D2E;
+      --border: #1E293B;
+      --border-glow: #38BDF8;
+      --text: #F8FAFC;
+      --text-muted: #94A3B8;
+      --text-dim: #64748B;
+      --cyan: #38BDF8;
+      --cyan-glow: rgba(56, 189, 248, 0.25);
+      --ruby: #F43F5E;
+      --ruby-glow: rgba(244, 63, 94, 0.3);
+      --amber: #F59E0B;
+      --lime: #10B981;
+      --lime-glow: rgba(16, 185, 129, 0.25);
+      --purple: #A855F7;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
+      --mono: "JetBrains Mono", "SF Mono", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      font-family: var(--font);
+      background-color: #020408;
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    /* Tablet 1280x800 Simulation */
+    .tablet-frame {
+      width: 1280px;
+      height: 800px;
+      background: var(--bg);
+      border-radius: 20px;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.8), 0 0 0 1px #1E293B;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* HUD Header */
+    .hud-header {
+      height: 64px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      flex-shrink: 0;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .hud-logo {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, #0284C7, #38BDF8);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: 900;
+      font-size: 14px;
+      box-shadow: 0 0 12px var(--cyan-glow);
+    }
+    .op-badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    .patient-hud {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding-left: 16px;
+      border-left: 1px solid var(--border);
+    }
+    .patient-hud h1 {
+      font-size: 16px;
+      font-weight: 700;
+      color: white;
+    }
+    .patient-hud span {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* Glowing Medical Alert */
+    .hud-alert {
+      background: rgba(244, 63, 94, 0.15);
+      border: 1px solid var(--ruby);
+      color: var(--ruby);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 6px 14px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 0 16px var(--ruby-glow);
+      animation: hudPulse 2s infinite ease-in-out;
+    }
+    @keyframes hudPulse {
+      0%, 100% { box-shadow: 0 0 8px rgba(244, 63, 94, 0.3); }
+      50% { box-shadow: 0 0 20px rgba(244, 63, 94, 0.6); }
+    }
+    .alert-icon {
+      width: 8px;
+      height: 8px;
+      background: var(--ruby);
+      border-radius: 50%;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    /* Live Audio Spectrum HUD */
+    .spectrum-mic {
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      padding: 6px 14px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .spectrum-mic.paused {
+      background: rgba(100, 116, 139, 0.1);
+      border-color: var(--border);
+    }
+    .spectrum-bars {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      height: 18px;
+    }
+    .s-bar {
+      width: 3px;
+      background: var(--lime);
+      border-radius: 2px;
+      animation: spectrumFreq 0.6s infinite alternate ease-in-out;
+      box-shadow: 0 0 6px var(--lime-glow);
+    }
+    .spectrum-mic.paused .s-bar {
+      animation: none;
+      height: 3px !important;
+      background: var(--text-dim);
+      box-shadow: none;
+    }
+    .s-bar:nth-child(1) { height: 4px; animation-delay: 0.1s; }
+    .s-bar:nth-child(2) { height: 12px; animation-delay: 0.3s; }
+    .s-bar:nth-child(3) { height: 18px; animation-delay: 0.15s; }
+    .s-bar:nth-child(4) { height: 8px; animation-delay: 0.4s; }
+    .s-bar:nth-child(5) { height: 14px; animation-delay: 0.25s; }
+    @keyframes spectrumFreq {
+      0% { height: 3px; }
+      100% { height: 18px; }
+    }
+    .mic-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--lime);
+    }
+    .spectrum-mic.paused .mic-label {
+      color: var(--text-muted);
+    }
+
+    /* Workspace */
+    .cockpit-body {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* Left Cockpit: Odontogram Canvas (58%) */
+    .cockpit-chart {
+      width: 58%;
+      background: var(--bg);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chart-controls {
+      height: 48px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .tab-pills {
+      display: flex;
+      gap: 6px;
+    }
+    .tab-pill {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-pill.active {
+      background: var(--cyan);
+      color: #000;
+      border-color: var(--cyan);
+      font-weight: 800;
+      box-shadow: 0 0 10px var(--cyan-glow);
+    }
+
+    .arch-viewport {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .arch-hud-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      position: relative;
+    }
+    .arch-hud-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .teeth-hud-grid {
+      display: grid;
+      grid-template-columns: repeat(16, 1fr);
+      gap: 4px;
+    }
+
+    .tooth-node {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      position: relative;
+    }
+    .tooth-num {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-dim);
+      margin-bottom: 4px;
+    }
+    .tooth-node.selected .tooth-num {
+      color: var(--cyan);
+      text-shadow: 0 0 8px var(--cyan-glow);
+    }
+
+    /* Vector Geometric Tooth Node */
+    .tooth-box {
+      width: 36px;
+      height: 36px;
+      background: #0B0E14;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      transition: all 0.15s ease;
+    }
+    .tooth-node.selected .tooth-box {
+      border-color: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan-glow);
+    }
+
+    .dark-facet {
+      fill: #111726;
+      stroke: #1E293B;
+      stroke-width: 0.8;
+      cursor: pointer;
+      transition: fill 0.15s ease;
+    }
+    .dark-facet:hover {
+      fill: rgba(56, 189, 248, 0.3);
+    }
+    .dark-facet.c-caries { fill: var(--ruby) !important; filter: drop-shadow(0 0 4px var(--ruby)); }
+    .dark-facet.c-restored { fill: #2563EB !important; }
+    .dark-facet.c-crown { fill: var(--purple) !important; }
+    .dark-facet.c-watch { fill: var(--amber) !important; }
+
+    .tooth-node.missing .tooth-box {
+      opacity: 0.2;
+    }
+    .tooth-node.missing::after {
+      content: "✕";
+      position: absolute;
+      top: 18px;
+      font-size: 20px;
+      color: var(--text-dim);
+      font-weight: 900;
+    }
+
+    /* Condition Tool HUD */
+    .hud-tool-bar {
+      height: 68px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 10px;
+    }
+    .hud-chip {
+      flex: 1;
+      height: 42px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .hud-chip:active { transform: scale(0.96); }
+    .h-caries { color: var(--ruby); border-color: rgba(244, 63, 94, 0.4); }
+    .h-restored { color: #60A5FA; border-color: rgba(96, 165, 250, 0.4); }
+    .h-crown { color: #C084FC; border-color: rgba(192, 132, 252, 0.4); }
+    .h-watch { color: #FBBF24; border-color: rgba(251, 191, 36, 0.4); }
+
+    /* Right Cockpit: Live Telemetry & SOAP Log (42%) */
+    .cockpit-telemetry {
+      width: 42%;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .telemetry-header {
+      height: 48px;
+      border-bottom: 1px solid var(--border);
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .telemetry-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .engine-status {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.1);
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+
+    .telemetry-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .hud-soap-card {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .hud-soap-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--cyan);
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+    .hud-soap-p {
+      font-size: 13px;
+      line-height: 1.5;
+      color: #E2E8F0;
+    }
+
+    .hud-footer {
+      height: 72px;
+      border-top: 1px solid var(--border);
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface-elevated);
+    }
+    .btn-hud-sign {
+      background: linear-gradient(135deg, #0284C7, #38BDF8);
+      color: #000;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 0 16px var(--cyan-glow);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="tablet-frame">
+    <!-- HUD Header -->
+    <header class="hud-header">
+      <div class="brand-group">
+        <div class="hud-logo">Px</div>
+        <div class="op-badge">OP-01</div>
+        <div class="patient-hud">
+          <h1>Eleanor Vance</h1>
+          <span>34F · DOB 14/08/1992 · ID #7492</span>
+        </div>
+      </div>
+
+      <div class="hud-alert">
+        <div class="alert-icon"></div>
+        <span>PENICILLIN CONTRAINDICATION</span>
+      </div>
+
+      <div class="header-actions">
+        <!-- Live Audio Spectrum HUD -->
+        <div class="spectrum-mic" id="spectrumToggle">
+          <div class="spectrum-bars">
+            <div class="s-bar"></div>
+            <div class="s-bar"></div>
+            <div class="s-bar"></div>
+            <div class="s-bar"></div>
+            <div class="s-bar"></div>
+          </div>
+          <span class="mic-label" id="micLabel">Whisper.cpp Scribe</span>
+        </div>
+
+        <div style="font-family:var(--mono); font-size:12px; font-weight:700; color:var(--text-muted); background:rgba(255,255,255,0.05); padding:6px 12px; border-radius:6px;">
+          DR. RIVERA (DDS)
+        </div>
+      </div>
+    </header>
+
+    <!-- Cockpit Body -->
+    <div class="cockpit-body">
+      <!-- Left: Odontogram Canvas -->
+      <section class="cockpit-chart">
+        <div class="chart-controls">
+          <div class="tab-pills">
+            <button class="tab-pill active">Permanent (32)</button>
+            <button class="tab-pill">Primary (20)</button>
+          </div>
+          <span style="font-family:var(--mono); font-size:11px; color:var(--text-muted);">FDI NOTATION</span>
+        </div>
+
+        <div class="arch-viewport">
+          <!-- Maxillary Arch -->
+          <div class="arch-hud-box">
+            <div class="arch-hud-label">
+              <span>Upper Right (Q1)</span>
+              <span>Maxillary Vector Arch</span>
+              <span>Upper Left (Q2)</span>
+            </div>
+            <div class="teeth-hud-grid">
+              <div class="tooth-node missing"><div class="tooth-num">18</div><div class="tooth-box"></div></div>
+              <div class="tooth-node"><div class="tooth-num">17</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="dark-facet" points="0,0 40,0 30,10 10,10"/><polygon class="dark-facet" points="40,0 40,40 30,30 30,10"/><polygon class="dark-facet" points="40,40 0,40 10,30 30,30"/><polygon class="dark-facet" points="0,40 0,0 10,10 10,30"/><polygon class="dark-facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-node selected"><div class="tooth-num">16</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="dark-facet" points="0,0 40,0 30,10 10,10"/><polygon class="dark-facet c-caries" points="40,0 40,40 30,30 30,10"/><polygon class="dark-facet" points="40,40 0,40 10,30 30,30"/><polygon class="dark-facet" points="0,40 0,0 10,10 10,30"/><polygon class="dark-facet c-caries" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-node"><div class="tooth-num">15</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="dark-facet" points="0,0 40,0 30,10 10,10"/><polygon class="dark-facet" points="40,0 40,40 30,30 30,10"/><polygon class="dark-facet" points="40,40 0,40 10,30 30,30"/><polygon class="dark-facet" points="0,40 0,0 10,10 10,30"/><polygon class="dark-facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-node"><div class="tooth-num">14</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="dark-facet" points="0,0 40,0 30,10 10,10"/><polygon class="dark-facet" points="40,0 40,40 30,30 30,10"/><polygon class="dark-facet" points="40,40 0,40 10,30 30,30"/><polygon class="dark-facet" points="0,40 0,0 10,10 10,30"/><polygon class="dark-facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-node"><div class="tooth-num">13</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="dark-facet" points="0,0 40,0 30,10 10,10"/><polygon class="dark-facet" points="40,0 40,40 30,30 30,10"/><polygon class="dark-facet" points="40,40 0,40 10,30 30,30"/><polygon class="dark-facet" points="0,40 0,0 10,10 10,30"/><polygon class="dark-facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-node"><div class="tooth-num">12</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="dark-facet" points="0,0 40,0 30,10 10,10"/><polygon class="dark-facet" points="40,0 40,40 30,30 30,10"/><polygon class="dark-facet" points="40,40 0,40 10,30 30,30"/><polygon class="dark-facet" points="0,40 0,0 10,10 10,30"/><polygon class="dark-facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-node"><div class="tooth-num">11</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="dark-facet" points="0,0 40,0 30,10 10,10"/><polygon class="dark-facet" points="40,0 40,40 30,30 30,10"/><polygon class="dark-facet" points="40,40 0,40 10,30 30,30"/><polygon class="dark-facet" points="0,40 0,0 10,10 10,30"/><polygon class="dark-facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+
+              <div class="tooth-node"><div class="tooth-num">21</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="dark-facet" points="0,0 40,0 30,10 10,10"/><polygon class="dark-facet" points="40,0 40,40 30,30 30,10"/><polygon class="dark-facet" points="40,40 0,40 10,30 30,30"/><polygon class="dark-facet" points="0,40 0,0 10,10 10,30"/><polygon class="dark-facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-node"><div class="tooth-num">22</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="dark-facet" points="0,0 40,0 30,10 10,10"/><polygon class="dark-facet" points="40,0 40,40 30,30 30,10"/><polygon class="dark-facet" points="40,40 0,40 10,30 30,30"/><polygon class="dark-facet" points="0,40 0,0 10,10 10,30"/><polygon class="dark-facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-node"><div class="tooth-num">23</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="dark-facet" points="0,0 40,0 30,10 10,10"/><polygon class="dark-facet" points="40,0 40,40 30,30 30,10"/><polygon class="dark-facet" points="40,40 0,40 10,30 30,30"/><polygon class="dark-facet" points="0,40 0,0 10,10 10,30"/><polygon class="dark-facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-node"><div class="tooth-num">24</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="dark-facet" points="0,0 40,0 30,10 10,10"/><polygon class="dark-facet" points="40,0 40,40 30,30 30,10"/><polygon class="dark-facet" points="40,40 0,40 10,30 30,30"/><polygon class="dark-facet" points="0,40 0,0 10,10 10,30"/><polygon class="dark-facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-node"><div class="tooth-num">25</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="dark-facet" points="0,0 40,0 30,10 10,10"/><polygon class="dark-facet" points="40,0 40,40 30,30 30,10"/><polygon class="dark-facet" points="40,40 0,40 10,30 30,30"/><polygon class="dark-facet" points="0,40 0,0 10,10 10,30"/><polygon class="dark-facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-node"><div class="tooth-num">26</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="dark-facet" points="0,0 40,0 30,10 10,10"/><polygon class="dark-facet c-restored" points="40,0 40,40 30,30 30,10"/><polygon class="dark-facet" points="40,40 0,40 10,30 30,30"/><polygon class="dark-facet" points="0,40 0,0 10,10 10,30"/><polygon class="dark-facet c-restored" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-node"><div class="tooth-num">27</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="dark-facet" points="0,0 40,0 30,10 10,10"/><polygon class="dark-facet" points="40,0 40,40 30,30 30,10"/><polygon class="dark-facet" points="40,40 0,40 10,30 30,30"/><polygon class="dark-facet" points="0,40 0,0 10,10 10,30"/><polygon class="dark-facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-node"><div class="tooth-num">28</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="dark-facet" points="0,0 40,0 30,10 10,10"/><polygon class="dark-facet" points="40,0 40,40 30,30 30,10"/><polygon class="dark-facet" points="40,40 0,40 10,30 30,30"/><polygon class="dark-facet" points="0,40 0,0 10,10 10,30"/><polygon class="dark-facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+            </div>
+          </div>
+
+          <!-- Mandibular Arch -->
+          <div class="arch-hud-box">
+            <div class="arch-hud-label">
+              <span>Lower Right (Q4)</span>
+              <span>Mandibular Vector Arch</span>
+              <span>Lower Left (Q3)</span>
+            </div>
+            <div class="teeth-hud-grid">
+              <div class="tooth-node missing"><div class="tooth-num">48</div><div class="tooth-box"></div></div>
+              <div class="tooth-node"><div class="tooth-num">47</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="dark-facet" points="0,0 40,0 30,10 10,10"/><polygon class="dark-facet" points="40,0 40,40 30,30 30,10"/><polygon class="dark-facet" points="40,40 0,40 10,30 30,30"/><polygon class="dark-facet" points="0,40 0,0 10,10 10,30"/><polygon class="dark-facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-node"><div class="tooth-num">46</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="dark-facet" points="0,0 40,0 30,10 10,10"/><polygon class="dark-facet" points="40,0 40,40 30,30 30,10"/><polygon class="dark-facet" points="40,40 0,40 10,30 30,30"/><polygon class="dark-facet" points="0,40 0,0 10,10 10,30"/><polygon class="dark-facet c-crown" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-node"><div class="tooth-num">45</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="dark-facet" points="0,0 40,0 30,10 10,10"/><polygon class="dark-facet" points="40,0 40,40 30,30 30,10"/><polygon class="dark-facet" points="40,40 0,40 10,30 30,30"/><polygon class="dark-facet" points="0,40 0,0 10,10 10,30"/><polygon class="dark-facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-node"><div class="tooth-num">44</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="dark-facet" points="0,0 40,0 30,10 10,10"/><polygon class="dark-facet" points="40,0 40,40 30,30 30,10"/><polygon class="dark-facet" points="40,40 0,40 10,30 30,30"/><polygon class="dark-facet" points="0,40 0,0 10,10 10,30"/><polygon class="dark-facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-node"><div class="tooth-num">43</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="dark-facet" points="0,0 40,0 30,10 10,10"/><polygon class="dark-facet" points="40,0 40,40 30,30 30,10"/><polygon class="dark-facet" points="40,40 0,40 10,30 30,30"/><polygon class="dark-facet" points="0,40 0,0 10,10 10,30"/><polygon class="dark-facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-node"><div class="tooth-num">42</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="dark-facet" points="0,0 40,0 30,10 10,10"/><polygon class="dark-facet" points="40,0 40,40 30,30 30,10"/><polygon class="dark-facet" points="40,40 0,40 10,30 30,30"/><polygon class="dark-facet" points="0,40 0,0 10,10 10,30"/><polygon class="dark-facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-node"><div class="tooth-num">41</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="dark-facet" points="0,0 40,0 30,10 10,10"/><polygon class="dark-facet" points="40,0 40,40 30,30 30,10"/><polygon class="dark-facet" points="40,40 0,40 10,30 30,30"/><polygon class="dark-facet" points="0,40 0,0 10,10 10,30"/><polygon class="dark-facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+
+              <div class="tooth-node"><div class="tooth-num">31</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="dark-facet" points="0,0 40,0 30,10 10,10"/><polygon class="dark-facet" points="40,0 40,40 30,30 30,10"/><polygon class="dark-facet" points="40,40 0,40 10,30 30,30"/><polygon class="dark-facet" points="0,40 0,0 10,10 10,30"/><polygon class="dark-facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-node"><div class="tooth-num">32</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="dark-facet" points="0,0 40,0 30,10 10,10"/><polygon class="dark-facet" points="40,0 40,40 30,30 30,10"/><polygon class="dark-facet" points="40,40 0,40 10,30 30,30"/><polygon class="dark-facet" points="0,40 0,0 10,10 10,30"/><polygon class="dark-facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-node"><div class="tooth-num">33</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="dark-facet" points="0,0 40,0 30,10 10,10"/><polygon class="dark-facet" points="40,0 40,40 30,30 30,10"/><polygon class="dark-facet" points="40,40 0,40 10,30 30,30"/><polygon class="dark-facet" points="0,40 0,0 10,10 10,30"/><polygon class="dark-facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-node"><div class="tooth-num">34</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="dark-facet" points="0,0 40,0 30,10 10,10"/><polygon class="dark-facet" points="40,0 40,40 30,30 30,10"/><polygon class="dark-facet" points="40,40 0,40 10,30 30,30"/><polygon class="dark-facet" points="0,40 0,0 10,10 10,30"/><polygon class="dark-facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-node"><div class="tooth-num">35</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="dark-facet" points="0,0 40,0 30,10 10,10"/><polygon class="dark-facet" points="40,0 40,40 30,30 30,10"/><polygon class="dark-facet" points="40,40 0,40 10,30 30,30"/><polygon class="dark-facet" points="0,40 0,0 10,10 10,30"/><polygon class="dark-facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-node missing"><div class="tooth-num">36</div><div class="tooth-box"></div></div>
+              <div class="tooth-node"><div class="tooth-num">37</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="dark-facet" points="0,0 40,0 30,10 10,10"/><polygon class="dark-facet" points="40,0 40,40 30,30 30,10"/><polygon class="dark-facet" points="40,40 0,40 10,30 30,30"/><polygon class="dark-facet" points="0,40 0,0 10,10 10,30"/><polygon class="dark-facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+              <div class="tooth-node"><div class="tooth-num">38</div><div class="tooth-box"><svg viewBox="0 0 40 40"><polygon class="dark-facet" points="0,0 40,0 30,10 10,10"/><polygon class="dark-facet" points="40,0 40,40 30,30 30,10"/><polygon class="dark-facet" points="40,40 0,40 10,30 30,30"/><polygon class="dark-facet" points="0,40 0,0 10,10 10,30"/><polygon class="dark-facet" points="10,10 30,10 30,30 10,30"/></svg></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- HUD Tool Palette -->
+        <div class="hud-tool-bar">
+          <button class="hud-chip h-caries" onclick="applyDarkCondition('c-caries')">● Caries</button>
+          <button class="hud-chip h-restored" onclick="applyDarkCondition('c-restored')">◼ Restored</button>
+          <button class="hud-chip h-crown" onclick="applyDarkCondition('c-crown')">▲ Crown</button>
+          <button class="hud-chip h-watch" onclick="applyDarkCondition('c-watch')">✦ Watch</button>
+        </div>
+      </section>
+
+      <!-- Right: Telemetry & SOAP Log -->
+      <section class="cockpit-telemetry">
+        <div class="telemetry-header">
+          <span class="telemetry-title">Encrypted Clinical Log</span>
+          <span class="engine-status">SQLCIPHER ACTIVE</span>
+        </div>
+
+        <div class="telemetry-body">
+          <div class="hud-soap-card">
+            <div class="hud-soap-tag">[S] SUBJECTIVE</div>
+            <p class="hud-soap-p">Cold sensitivity 2 weeks, upper right quadrant. No lingering pain.</p>
+          </div>
+
+          <div class="hud-soap-card" style="border-left: 3px solid var(--ruby);">
+            <div class="hud-soap-tag" style="color:var(--ruby);">[O] OBJECTIVE FINDINGS</div>
+            <p class="hud-soap-p">
+              • Tooth 16: Active Caries (Distal-Occlusal). Cold test + (non-lingering).<br>
+              • Tooth 26: Intact occlusal composite restoration.<br>
+              • Tooth 18 &amp; 36: Missing.
+            </p>
+          </div>
+
+          <div class="hud-soap-card">
+            <div class="hud-soap-tag">[A] ASSESSMENT</div>
+            <p class="hud-soap-p">1. Coronal caries #16 (DO) with reversible pulpitis.<br>2. Periodontal stability.</p>
+          </div>
+
+          <div class="hud-soap-card">
+            <div class="hud-soap-tag">[P] PLAN</div>
+            <p class="hud-soap-p">Class II composite #16. Penicillin allergy confirmed and highlighted in medical alert header.</p>
+          </div>
+        </div>
+
+        <div class="hud-footer">
+          <span style="font-family:var(--mono); font-size:12px; color:var(--lime);">✓ RDA VERIFIED</span>
+          <button class="btn-hud-sign" onclick="alert('Record digitally sealed with hardware-backed key')">
+            <span>SEAL ENCOUNTER</span>
+            <span>🔒</span>
+          </button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    let activeDarkFacet = null;
+    document.querySelectorAll('.dark-facet').forEach(df => {
+      df.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (activeDarkFacet) activeDarkFacet.style.stroke = '#1E293B';
+        activeDarkFacet = e.target;
+        activeDarkFacet.style.stroke = '#38BDF8';
+        activeDarkFacet.style.strokeWidth = '2px';
+      });
+    });
+
+    document.querySelectorAll('.tooth-node').forEach(tn => {
+      tn.addEventListener('click', () => {
+        document.querySelectorAll('.tooth-node').forEach(t => t.classList.remove('selected'));
+        tn.classList.add('selected');
+      });
+    });
+
+    function applyDarkCondition(cls) {
+      if (activeDarkFacet) {
+        activeDarkFacet.className.baseVal = 'dark-facet ' + cls;
+        activeDarkFacet.style.stroke = '#1E293B';
+        activeDarkFacet = null;
+      } else {
+        alert('Select a facet on a tooth first!');
+      }
+    }
+
+    const spectrumToggle = document.getElementById('spectrumToggle');
+    const micLabel = document.getElementById('micLabel');
+    spectrumToggle.addEventListener('click', () => {
+      spectrumToggle.classList.toggle('paused');
+      if (spectrumToggle.classList.contains('paused')) {
+        micLabel.innerText = 'Whisper Paused';
+      } else {
+        micLabel.innerText = 'Whisper.cpp Scribe';
+      }
+    });
+  </script>
+</body>
+</html>

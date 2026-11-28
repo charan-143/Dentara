@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Practix — SCR-03: Medical Contraindications &amp; Safety Review</title>
+  <style>
+    :root {
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --text-muted: #64748B;
+      --primary: #0284C7;
+      --danger: #DC2626;
+      --danger-subtle: #FEF2F2;
+      --danger-border: #FECACA;
+      --font: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      --mono: "JetBrains Mono", "SF Mono", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      font-family: var(--font);
+      background-color: #E2E8F0;
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .tablet-frame {
+      width: 1280px;
+      height: 800px;
+      background: rgba(15, 23, 42, 0.4);
+      backdrop-filter: blur(8px);
+      border-radius: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+    }
+
+    .modal-dialog {
+      width: 680px;
+      background: #FFFFFF;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      box-shadow: 0 25px 60px rgba(15, 23, 42, 0.35);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-banner {
+      background: var(--danger-subtle);
+      border-bottom: 1.5px solid var(--danger-border);
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .banner-icon {
+      width: 44px;
+      height: 44px;
+      background: var(--danger);
+      color: white;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: 900;
+    }
+    .banner-text h2 {
+      font-size: 17px;
+      font-weight: 800;
+      color: #991B1B;
+      margin-bottom: 2px;
+    }
+    .banner-text p {
+      font-size: 13px;
+      color: #B91C1C;
+    }
+
+    .modal-body {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .flag-card {
+      border: 1.5px solid var(--danger-border);
+      border-radius: 12px;
+      padding: 16px;
+      background: #FEF2F2;
+    }
+    .flag-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--danger);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .flag-desc {
+      font-size: 13px;
+      line-height: 1.5;
+      color: #7F1D1D;
+    }
+
+    .sub-section h4 {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+
+    .med-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    .modal-footer {
+      height: 72px;
+      background: #FAFAFA;
+      border-top: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .btn-ack {
+      background: var(--danger);
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-return {
+      background: transparent;
+      border: 1px solid var(--border);
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="tablet-frame">
+    <div class="modal-dialog">
+      <div class="modal-banner">
+        <div class="banner-icon">!</div>
+        <div class="banner-text">
+          <h2>Severe Medical Contraindication Warning</h2>
+          <p>Eleanor Vance (34 F) · Verified in SQLCipher Medical History</p>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <div class="flag-card">
+          <div class="flag-title">
+            <span>PENICILLIN HYPERSENSITIVITY (ANAPHYLAXIS)</span>
+            <span style="font-family:var(--mono); font-size:11px; background:#DC2626; color:white; padding:2px 8px; border-radius:4px;">PROHIBITED</span>
+          </div>
+          <p class="flag-desc">
+            Patient experienced acute bronchospasm and facial angioedema following Amoxicillin intake in 2021. 
+            <strong>Strictly avoid:</strong> Penicillin VK, Amoxicillin, Augmentin, Ampicillin.
+          </p>
+        </div>
+
+        <div class="sub-section">
+          <h4>Approved Clinical Substitutions</h4>
+          <div class="med-row">
+            <span><strong>Prophylactic Regimen:</strong> Clindamycin 300mg PO</span>
+            <span style="color:#16A34A; font-weight:700;">✓ Safe Alternative</span>
+          </div>
+          <div class="med-row">
+            <span><strong>Local Anesthetic:</strong> Septocaine (Articaine 4% with 1:100k Epinephrine)</span>
+            <span style="color:#16A34A; font-weight:700;">✓ No Cross-Reactivity</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-return" onclick="window.location.href='scr-01-chairside-cockpit.html'">Close &amp; Return</button>
+        <button class="btn-ack" onclick="alert('Acknowledged by Dr. Alex Rivera (DDS). Contraindication logged to encounter audit trail.'); window.location.href='scr-01-chairside-cockpit.html';">
+          <span>Acknowledge &amp; Proceed to Treatment</span>
+          <span>✓</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

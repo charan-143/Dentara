@@ -44,6 +44,7 @@ import java.util.UUID
 @Composable
 fun CdsCopilotScreen(
     onBack: () -> Unit,
+    initialPatient: Patient? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -52,9 +53,11 @@ fun CdsCopilotScreen(
     val responseState by viewModel.executionState.collectAsStateWithLifecycle()
     val patients by DentalRepository.patients.collectAsState()
 
-    var selectedPatient by remember { mutableStateOf<Patient?>(null) }
+    var selectedPatient by remember { mutableStateOf(initialPatient) }
     var patientSearchQuery by remember { mutableStateOf("") }
     var showPatientSheet by remember { mutableStateOf(false) }
+
+    LaunchedEffect(initialPatient?.id) { selectedPatient = initialPatient }
 
     var selectedSymptoms by remember { mutableStateOf<List<SymptomItem>>(emptyList()) }
     var freeTextDescription by remember { mutableStateOf("") }
@@ -110,7 +113,25 @@ fun CdsCopilotScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Clinical AI Copilot", fontWeight = FontWeight.Bold) },
+                title = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("Clinical AI Copilot", fontWeight = FontWeight.Bold)
+                        Surface(
+                            shape = RoundedCornerShape(9999.dp),
+                            color = if (isWebSearchEnabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
+                        ) {
+                            Text(
+                                text = if (isWebSearchEnabled) "Cloud + RAG" else "On-Device",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = if (isWebSearchEnabled) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
                 },
@@ -125,7 +146,8 @@ fun CdsCopilotScreen(
         LazyColumn(
             modifier = modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
+                .imePadding(),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {

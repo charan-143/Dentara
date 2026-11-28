@@ -3,6 +3,7 @@ package com.example.thornburydental.theme
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Shapes
@@ -99,11 +100,11 @@ val DarkColorScheme = darkColorScheme(
 // lean into generous corner radii (approachable, non-clinical-cold) while
 // keeping small controls crisp enough to read as precise/clinical.
 val ThornburyShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(14.dp),
-    large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(28.dp)
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp)
 )
 
 /**
@@ -136,11 +137,24 @@ fun thornburyTextFieldColors(
 @Composable
 fun ThornburyDentalTheme(
     darkTheme: Boolean = false,
-    dynamicColor: Boolean = false,
+    dynamicColor: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
-    val palette = if (darkTheme) DarkThornburyPalette else LightThornburyPalette
+    val context = LocalContext.current
+    val isDynamicActive = dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val colorScheme = when {
+        isDynamicActive -> {
+            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        }
+        darkTheme -> DarkColorScheme
+        else -> LightColorScheme
+    }
+    val basePalette = if (darkTheme) DarkThornburyPalette else LightThornburyPalette
+    val palette = if (isDynamicActive) {
+        dynamicThornburyPalette(basePalette, colorScheme)
+    } else {
+        basePalette
+    }
 
     CompositionLocalProvider(LocalThornburyPalette provides palette) {
         MaterialTheme(
@@ -151,3 +165,26 @@ fun ThornburyDentalTheme(
         )
     }
 }
+
+private fun dynamicThornburyPalette(
+    base: ThornburyPalette,
+    scheme: ColorScheme
+): ThornburyPalette = base.copy(
+    primary = scheme.primary,
+    primaryActive = scheme.secondary,
+    primaryText = scheme.onPrimaryContainer,
+    onPrimary = scheme.onPrimary,
+    ink = scheme.onBackground,
+    body = scheme.onSurfaceVariant,
+    bodyStrong = scheme.onSurface,
+    hairline = scheme.outlineVariant,
+    hairlineSoft = scheme.outlineVariant.copy(alpha = 0.6f),
+    canvas = scheme.background,
+    surfaceSoft = scheme.surfaceContainer,
+    surfaceCard = scheme.surfaceContainerHigh,
+    surfaceCreamStrong = scheme.surfaceContainerHighest,
+    primaryWash = scheme.primaryContainer,
+    border = scheme.outlineVariant,
+    infoWash = scheme.tertiaryContainer,
+    tertiaryText = scheme.onTertiaryContainer
+)

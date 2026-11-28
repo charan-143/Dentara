@@ -137,6 +137,31 @@ class AppointmentDao(private val dbHelper: ThornburyDbHelper) {
         )
     }
 
+    fun updateAppointmentSchedule(appointmentId: String, date: String, time: String) {
+        val values = ContentValues().apply {
+            put(ThornburyDbHelper.COL_APPTS_DATE, date)
+            put(ThornburyDbHelper.COL_APPTS_TIME, time)
+        }
+        dbHelper.writableDatabase.update(
+            ThornburyDbHelper.TABLE_APPOINTMENTS,
+            values,
+            "${ThornburyDbHelper.COL_APPTS_ID} = ?",
+            arrayOf(appointmentId)
+        )
+    }
+
+    fun swapAppointmentSchedules(firstId: String, firstDate: String, firstTime: String, secondId: String, secondDate: String, secondTime: String) {
+        val db = dbHelper.writableDatabase
+        db.beginTransaction()
+        try {
+            updateAppointmentSchedule(firstId, firstDate, firstTime)
+            updateAppointmentSchedule(secondId, secondDate, secondTime)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     /**
      * Updates reminder settings for an appointment.
      */

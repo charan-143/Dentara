@@ -624,6 +624,70 @@ object DentalRepository {
         }
     }
 
+    fun swapAppointmentTimes(firstId: String, secondId: String): Boolean {
+        val current = _appointments.value
+        val first = current.firstOrNull { it.id == firstId } ?: return false
+        val second = current.firstOrNull { it.id == secondId } ?: return false
+        if (first.status != "confirmed" || second.status != "confirmed") return false
+
+        val movedFirst = first.copy(date = second.date, time = second.time)
+        val movedSecond = second.copy(date = first.date, time = first.time)
+        val remaining = current.filter { it.id != firstId && it.id != secondId }
+        if (hasAppointmentConflict(movedFirst, remaining) || hasAppointmentConflict(movedSecond, remaining) ||
+            hasAppointmentConflict(movedFirst, listOf(movedSecond))) return false
+
+        val updated = current.map {
+            when (it.id) {
+                firstId -> movedFirst
+                secondId -> movedSecond
+                else -> it
+            }
+        }.sortedWith(compareBy({ it.date }, { appt -> parseTimeToMinutes(appt.time) }))
+        _appointments.value = updated
+        repositoryScope.launch {
+            if (LocalDatabaseManager.isInitialized) {
+                LocalDatabaseManager.appointmentDao.swapAppointmentSchedules(
+                    firstId, movedFirst.date, movedFirst.time,
+                    secondId, movedSecond.date, movedSecond.time
+                )
+            }
+            NetworkClient.swapAppointmentTimes(
+                firstId, movedFirst.date, movedFirst.time,
+                secondId, movedSecond.date, movedSecond.time
+            )
+        }
+        LocalDatabaseManager.appContext?.let { context ->
+            com.example.thornburydental.reminder.ReminderManager.cancelPatientArrivalReminder(context, firstId)
+            com.example.thornburydental.reminder.ReminderManager.cancelPatientArrivalReminder(context, secondId)
+            if (movedFirst.reminderEnabled) com.example.thornburydental.reminder.ReminderManager.schedulePatientArrivalReminder(context, movedFirst)
+            if (movedSecond.reminderEnabled) com.example.thornburydental.reminder.ReminderManager.schedulePatientArrivalReminder(context, movedSecond)
+        }
+        return true
+    }
+
+    private fun hasAppointmentConflict(candidate: Appointment, others: List<Appointment>): Boolean {
+        return hasAppointmentConflict(candidate.date, candidate.time, candidate.durationMin, candidate.room, candidate.clinicianId, others)
+    }
+
+    fun hasAppointmentConflict(
+        date: String,
+        time: String,
+        durationMin: Int,
+        room: String,
+        clinicianId: String,
+        others: List<Appointment>
+    ): Boolean {
+        val start = parseTimeToMinutes(time)
+        if (start !in 0..1439 || durationMin <= 0) return true
+        return others.any { other ->
+            if (other.status != "confirmed" || other.date != date) return@any false
+            if (other.room != room && other.clinicianId != clinicianId) return@any false
+            val otherStart = parseTimeToMinutes(other.time)
+            if (otherStart !in 0..1439 || other.durationMin <= 0) return@any true
+            start.toLong() < otherStart.toLong() + other.durationMin && start.toLong() + durationMin > otherStart
+        }
+    }
+
     fun scheduleAppointment(
         patient: Patient,
         clinicianId: String,

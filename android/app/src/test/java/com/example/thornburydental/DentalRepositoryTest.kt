@@ -244,21 +244,26 @@ class DentalRepositoryTest {
             frequency = "TDS",
             duration = "5 days",
             instructions = baseInstructions,
-            overrideReason = overrideReason
+            overrideReason = overrideReason,
+            safetyReviewSummary = "Penicillin allergy reviewed with inpatient monitoring",
+            medicationReviewConfirmed = true
         )
 
         assertNotNull(rx.id)
-        assertTrue(
-            "Prescription instructions must include clinical override bracket",
-            rx.instructions.contains("[CLINICAL OVERRIDE: $overrideReason]")
+        assertEquals(
+            "Prescription must record clinical override reason",
+            overrideReason,
+            rx.overrideReason
         )
-        assertTrue(
+        assertEquals(
             "Prescription instructions must retain original base instructions",
-            rx.instructions.startsWith(baseInstructions)
+            baseInstructions,
+            rx.instructions
         )
 
         // Verify stored in StateFlow
         val storedRx = DentalRepository.prescriptions.value.first { it.id == rx.id }
+        assertEquals(rx.overrideReason, storedRx.overrideReason)
         assertEquals(rx.instructions, storedRx.instructions)
     }
 
@@ -275,7 +280,9 @@ class DentalRepositoryTest {
             frequency = "TDS PRN",
             duration = "3 days",
             instructions = cleanInstructions,
-            overrideReason = null
+            overrideReason = null,
+            safetyReviewSummary = "No NSAID or anticoagulant contraindications",
+            medicationReviewConfirmed = true
         )
 
         assertNotNull(rx.id)
@@ -551,7 +558,9 @@ class DentalRepositoryTest {
             dosage = "600 mg",
             frequency = "TDS PRN",
             duration = "3 days",
-            instructions = "Take after meals"
+            instructions = "Take after meals",
+            safetyReviewSummary = "No contraindications identified",
+            medicationReviewConfirmed = true
         )
 
         assertNotNull(rx.id)
@@ -705,6 +714,8 @@ class DentalRepositoryTest {
             frequency = "1 capsule twice daily",
             duration = "7 days",
             instructions = "Take with a full glass of water. Avoid lying down for 30 minutes.",
+            safetyReviewSummary = "Allergy and interaction check completed",
+            medicationReviewConfirmed = true,
             saveAsPreset = true,
             presetCategory = "Antibiotics"
         )

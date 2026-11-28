@@ -8,6 +8,9 @@ import kotlinx.serialization.json.Json
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.time.LocalDate
+import java.time.ZoneId
+import com.example.thornburydental.util.parseTimeToMinutes
 
 // =============================================================================
 // Data Transfer Objects (DTOs)
@@ -347,6 +350,15 @@ private data class UpdateStatusRequest(
 )
 
 @Serializable
+private data class AppointmentStartUpdate(
+    val id: String,
+    val startsAt: String
+)
+
+@Serializable
+private data class RescheduleAppointmentsRequest(val updates: List<AppointmentStartUpdate>)
+
+@Serializable
 private data class IssuePrescriptionRequest(
     val patientId: String,
     val drug: String,
@@ -490,6 +502,22 @@ object NetworkClient {
         val req = UpdateStatusRequest(status)
         val body = json.encodeToString(UpdateStatusRequest.serializer(), req)
         return executeRequest("/appointments/$appointmentId/status", "PATCH", body) { true }
+    }
+
+    suspend fun swapAppointmentTimes(firstId: String, firstDate: String, firstTime: String, secondId: String, secondDate: String, secondTime: String): Result<Boolean> {
+        fun startAt(date: String, time: String): String {
+            val minutes = parseTimeToMinutes(time)
+            return LocalDate.parse(date).atStartOfDay().plusMinutes(minutes.toLong())
+                .atZone(ZoneId.systemDefault()).toOffsetDateTime().toString()
+        }
+        val req = RescheduleAppointmentsRequest(
+            listOf(
+                AppointmentStartUpdate(firstId, startAt(firstDate, firstTime)),
+                AppointmentStartUpdate(secondId, startAt(secondDate, secondTime))
+            )
+        )
+        val body = json.encodeToString(RescheduleAppointmentsRequest.serializer(), req)
+        return executeRequest("/appointments", "PUT", body) { true }
     }
 
     suspend fun fetchPrescriptions(): Result<List<Prescription>> {

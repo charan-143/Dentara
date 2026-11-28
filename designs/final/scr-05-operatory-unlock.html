@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Practix — SCR-05: Operatory Unlock</title>
+  <style>
+    :root {
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --text: #0F172A;
+      --text-muted: #64748B;
+      --primary: #0284C7;
+      --primary-hover: #0369A1;
+      --primary-subtle: #E0F2FE;
+      --font: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      --mono: "JetBrains Mono", "SF Mono", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      font-family: var(--font);
+      background-color: #E2E8F0;
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .tablet-frame {
+      width: 1280px;
+      height: 800px;
+      background: var(--bg);
+      border-radius: 20px;
+      box-shadow: 0 30px 80px -15px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(15, 23, 42, 0.08);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      height: 56px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      background: #FFFFFF;
+    }
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo-badge {
+      width: 30px;
+      height: 30px;
+      background: var(--primary);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: 900;
+      font-size: 14px;
+    }
+    .op-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-subtle);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    /* Centered PIN Pad & Biometric Container */
+    .unlock-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .user-avatar-lg {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0284C7, #0EA5E9);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: 900;
+      box-shadow: 0 8px 24px rgba(2, 132, 199, 0.25);
+      margin-bottom: 16px;
+    }
+
+    .doctor-name {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .session-status {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+    }
+
+    /* PIN Dots */
+    .pin-dots {
+      display: flex;
+      gap: 14px;
+      margin-bottom: 32px;
+    }
+    .dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #E2E8F0;
+      border: 1.5px solid var(--border-strong);
+      transition: all 0.15s ease;
+    }
+    .dot.filled {
+      background: var(--primary);
+      border-color: var(--primary);
+      transform: scale(1.1);
+      box-shadow: 0 0 8px rgba(2, 132, 199, 0.4);
+    }
+
+    /* Tactile 64dp Keypad */
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 76px);
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .key-btn {
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border);
+      background: #FFFFFF;
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+      transition: all 0.1s ease;
+    }
+    .key-btn:active {
+      transform: scale(0.94);
+      background: var(--primary-subtle);
+      border-color: var(--primary);
+    }
+    .key-sub { font-size: 9px; font-weight: 700; color: var(--text-muted); margin-top: 1px; }
+
+    /* Biometric Action */
+    .biometric-prompt {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 20px;
+      border-radius: 30px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .biometric-prompt:hover {
+      background: var(--primary-subtle);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="tablet-frame">
+    <div class="top-bar">
+      <div class="brand-cluster">
+        <div class="logo-badge">Px</div>
+        <span style="font-weight:800; font-size:15px;">Practix</span>
+        <span class="op-tag">OPERATORY 1</span>
+      </div>
+      <span style="font-family:var(--mono); font-size:11px; color:var(--text-muted);">AUTO-LOCKED (5 MIN TIMEOUT) · ENCRYPTED IN RAM</span>
+    </div>
+
+    <div class="unlock-container">
+      <div class="user-avatar-lg">AR</div>
+      <h1 class="doctor-name">Dr. Alex Rivera, DDS</h1>
+      <p class="session-status">Active Patient: <strong>Eleanor Vance</strong> (Encounter draft preserved)</p>
+
+      <div class="pin-dots">
+        <div class="dot" id="d1"></div>
+        <div class="dot" id="d2"></div>
+        <div class="dot" id="d3"></div>
+        <div class="dot" id="d4"></div>
+      </div>
+
+      <div class="keypad">
+        <button class="key-btn" onclick="pressKey('1')">1</button>
+        <button class="key-btn" onclick="pressKey('2')">2<span class="key-sub">ABC</span></button>
+        <button class="key-btn" onclick="pressKey('3')">3<span class="key-sub">DEF</span></button>
+        <button class="key-btn" onclick="pressKey('4')">4<span class="key-sub">GHI</span></button>
+        <button class="key-btn" onclick="pressKey('5')">5<span class="key-sub">JKL</span></button>
+        <button class="key-btn" onclick="pressKey('6')">6<span class="key-sub">MNO</span></button>
+        <button class="key-btn" onclick="pressKey('7')">7<span class="key-sub">PQRS</span></button>
+        <button class="key-btn" onclick="pressKey('8')">8<span class="key-sub">TUV</span></button>
+        <button class="key-btn" onclick="pressKey('9')">9<span class="key-sub">WXYZ</span></button>
+        <button class="key-btn" style="font-size:14px; font-weight:700;" onclick="clearPin()">CLEAR</button>
+        <button class="key-btn" onclick="pressKey('0')">0</button>
+        <button class="key-btn" style="font-size:18px;" onclick="backspace()">⌫</button>
+      </div>
+
+      <div class="biometric-prompt" onclick="unlockSuccess()">
+        <span>👆</span>
+        <span>Tap to Unlock with Biometric Fingerprint</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let pin = '';
+    function pressKey(num) {
+      if (pin.length < 4) {
+        pin += num;
+        updateDots();
+        if (pin.length === 4) {
+          setTimeout(unlockSuccess, 200);
+        }
+      }
+    }
+    function backspace() {
+      pin = pin.slice(0, -1);
+      updateDots();
+    }
+    function clearPin() {
+      pin = '';
+      updateDots();
+    }
+    function updateDots() {
+      for (let i = 1; i <= 4; i++) {
+        document.getElementById('d' + i).classList.toggle('filled', i <= pin.length);
+      }
+    }
+    function unlockSuccess() {
+      alert('PIN verified! Restoring active Chairside Cockpit encounter for Eleanor Vance...');
+      window.location.href = 'scr-01-chairside-cockpit.html';
+    }
+  </script>
+</body>
+</html>

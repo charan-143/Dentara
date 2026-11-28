@@ -2,6 +2,8 @@ package com.example.thornburydental.ui.clinic
 
 import android.app.TimePickerDialog
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
@@ -16,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Assignment
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -100,19 +103,18 @@ fun ProfileScreen(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = ThornburyCanvas,
-            border = BorderStroke(1.dp, ThornburyHairline),
-            tonalElevation = 1.dp
+            tonalElevation = 0.dp
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 16.dp)
+                    .padding(horizontal = 20.dp, vertical = 18.dp)
             ) {
                 Text(
                     text = "Clinician Profile & Practice",
-                    style = MaterialTheme.typography.titleLarge.copy(
+                    style = MaterialTheme.typography.headlineMedium.copy(
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.3).sp
+                        letterSpacing = (-0.4).sp
                     ),
                     color = ThornburyInk
                 )
@@ -890,7 +892,7 @@ private fun ClinicalErgonomicsCard(
                     Column(modifier = Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                imageVector = Icons.Default.VolumeUp,
+                                imageVector = Icons.AutoMirrored.Filled.VolumeUp,
                                 contentDescription = null,
                                 tint = ThornburyPrimary,
                                 modifier = Modifier.size(16.dp)
@@ -1246,6 +1248,198 @@ private fun SecurityShieldTelemetryCard(
                     label = "VISITS",
                     value = visitsCount,
                     icon = Icons.Default.Event
+                )
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            var showBackupPassphraseDialog by remember { mutableStateOf(false) }
+            var backupPassphrase by remember { mutableStateOf("") }
+            val backupContext = LocalContext.current
+
+            val createBackupLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.CreateDocument("application/octet-stream")
+            ) { uri ->
+                val pass = backupPassphrase.toCharArray()
+                backupPassphrase = ""
+                if (uri != null && pass.isNotEmpty()) {
+                    runCatching {
+                        val dbFile = backupContext.getDatabasePath(
+                            com.example.thornburydental.data.db.ThornburyDbHelper.DATABASE_NAME
+                        )
+                        val payload = if (dbFile.exists()) dbFile.readBytes() else ByteArray(0)
+                        val encrypted = com.example.thornburydental.data.security.EncryptedBackupManager
+                            .encryptBackup(payload, pass)
+                        backupContext.contentResolver.openOutputStream(uri)?.use { it.write(encrypted) }
+                        Toast.makeText(backupContext, "Encrypted backup exported.", Toast.LENGTH_SHORT).show()
+                    }.onFailure {
+                        Toast.makeText(backupContext, "Backup export failed: ${it.message}", Toast.LENGTH_LONG).show()
+                    }
+                }
+                pass.fill('\u0000')
+            }
+
+            FilledTonalButton(
+                onClick = { showBackupPassphraseDialog = true },
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = ThornburyPrimaryWash,
+                    contentColor = ThornburyPrimaryText
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+            ) {
+                Icon(imageVector = Icons.Default.Backup, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Export Encrypted Recovery Backup", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            var showRestorePassphraseDialog by remember { mutableStateOf(false) }
+            var restorePassphrase by remember { mutableStateOf("") }
+
+            val restoreBackupLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.OpenDocument()
+            ) { uri ->
+                val pass = restorePassphrase.toCharArray()
+                restorePassphrase = ""
+                if (uri != null && pass.isNotEmpty()) {
+                    runCatching {
+                        val envelope = backupContext.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                            ?: error("Could not read selected backup file.")
+                        val restored = com.example.thornburydental.data.security.EncryptedBackupManager
+                            .decryptBackup(envelope, pass)
+                        val dbFile = backupContext.getDatabasePath(
+                            com.example.thornburydental.data.db.ThornburyDbHelper.DATABASE_NAME
+                        )
+                        dbFile.parentFile?.mkdirs()
+                        dbFile.writeBytes(restored)
+                        Toast.makeText(
+                            backupContext,
+                            "Backup decrypted & restored. Restart app to reload database.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }.onFailure {
+                        Toast.makeText(backupContext, "Restore failed: ${it.message}", Toast.LENGTH_LONG).show()
+                    }
+                }
+                pass.fill('\u0000')
+            }
+
+            OutlinedButton(
+                onClick = { showRestorePassphraseDialog = true },
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, ThornburyHairline),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+            ) {
+                Icon(imageVector = Icons.Default.Restore, contentDescription = null, modifier = Modifier.size(18.dp), tint = ThornburyInk)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Restore Encrypted Backup", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = ThornburyInk)
+            }
+
+            if (showRestorePassphraseDialog) {
+                AlertDialog(
+                    onDismissRequest = {
+                        restorePassphrase = ""
+                        showRestorePassphraseDialog = false
+                    },
+                    title = { Text("Restore Encrypted Backup", fontWeight = FontWeight.Bold) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = "Enter the recovery passphrase used when this .dbk backup was exported.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ThornburyMuted
+                            )
+                            OutlinedTextField(
+                                value = restorePassphrase,
+                                onValueChange = { restorePassphrase = it },
+                                label = { Text("Recovery Passphrase") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                if (restorePassphrase.isNotEmpty()) {
+                                    showRestorePassphraseDialog = false
+                                    restoreBackupLauncher.launch(arrayOf("*/*"))
+                                }
+                            },
+                            enabled = restorePassphrase.isNotEmpty(),
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                            Text("Select Backup File")
+                        }
+                    },
+                    dismissButton = {
+                        OutlinedButton(
+                            onClick = {
+                                restorePassphrase = ""
+                                showRestorePassphraseDialog = false
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                            Text("Cancel")
+                        }
+                    }
+                )
+            }
+
+            if (showBackupPassphraseDialog) {
+                AlertDialog(
+                    onDismissRequest = {
+                        backupPassphrase = ""
+                        showBackupPassphraseDialog = false
+                    },
+                    title = { Text("Encrypted Recovery Backup", fontWeight = FontWeight.Bold) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = "Enter a recovery passphrase (PBKDF2 + AES-256-GCM). Keep this passphrase safe; it is required to decrypt the backup.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ThornburyMuted
+                            )
+                            OutlinedTextField(
+                                value = backupPassphrase,
+                                onValueChange = { backupPassphrase = it },
+                                label = { Text("Recovery Passphrase") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                if (backupPassphrase.length >= 6) {
+                                    showBackupPassphraseDialog = false
+                                    createBackupLauncher.launch("dentara-recovery-backup.dbk")
+                                }
+                            },
+                            enabled = backupPassphrase.length >= 6,
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                            Text("Choose Destination")
+                        }
+                    },
+                    dismissButton = {
+                        OutlinedButton(
+                            onClick = {
+                                backupPassphrase = ""
+                                showBackupPassphraseDialog = false
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                            Text("Cancel")
+                        }
+                    }
                 )
             }
         }
